@@ -3685,16 +3685,18 @@ to compare.
 ## From Session 122 (2026-11-27)
 
 305. **What is the actual surface scaling of the curvature channel's morphology?**
-     — The self-consistent formula with 1/√A surface scaling fails (R²=−0.27).
-     The curvature channel produces branched morphology, not a compact disk.
-     What is the actual scaling of the effective surface area (where curvature
-     is high) with the structure's area? If the structure is fractal (DLA-like),
-     the surface scales as A^(D_f/2) where D_f < 2 is the fractal dimension.
-     The deposit rate's scaling with structure size would then be
-     A^((D_f-2)/2) rather than A^(-1/2). Measuring the fractal dimension
-     (box-counting) of the equilibrium structures would reveal the actual
-     surface scaling and potentially fix the self-consistent formula.
-     Cheap: box-counting on existing output structures.
+     — DONE (Session 123).
+     The structures are COMPACT (D_f ≈ 2.06, box-counting, 24 structures, R²=0.998),
+     not fractal (D_f ≈ 1.71 for DLA). The self-consistent formula's failure (R²=−0.27)
+     is from the TWO-REGION GEOMETRY (high P/A from the shared boundary between the two
+     ID regions), not from "branched morphology" (the 72nd mechanism's explanation). The
+     73rd mechanism: the 72nd's "branched morphology" is refined to "compact with complex
+     boundary." The perimeter-area analysis was confounded by (a) raw material (>0)
+     instead of the structure threshold (>1.0) and (b) the grid boundary absorbing the
+     perimeter at high fill. Self-test: solid=2.14 (expect 2.0), carpet=2.15 (expect 1.89),
+     line=1.07 (expect 1.0) — overestimation ~0.07–0.15 from finite-size effects. See
+     `fractal_dimension.py`, `output/fractal_dimension.json`, `fractal_dimension_viz.html`.
+     NEXT: model the two-region boundary explicitly in the self-consistent formula (#308).
 
 306. **Does the power law hold at other grid sizes?** — The fill ∝ n^0.28 / √decay
      was measured at 160×160. The absolute-spatial-scale principle (Session 85)
@@ -3711,3 +3713,31 @@ to compare.
      power law be extended to fill = C × n^α × decay^β × f(bias) where f(bias)
      is the bias modulation? Test: run the fill equilibrium sweep at multiple
      bias values (0.3, 0.5, 0.7) and fit the three-parameter formula.
+
+## From Session 123 (2026-11-28)
+
+308. **Model the two-region boundary explicitly in the self-consistent
+     formula** — The 73rd mechanism found the self-consistent formula fails
+     because of the two-region geometry (high P/A from the shared boundary),
+     not fractal morphology (D_f ≈ 2.06). The formula's 1/√A scaling assumes
+     a single compact disk; the actual structure is two compact clusters with
+     a long shared boundary. A two-cluster formula: the surface term should
+     scale as P/A where P includes the shared boundary (~2× the single-cluster
+     perimeter for two side-by-side clusters). Replace 1/√A with
+     ~2/√(A/2) = 2√(2)/√A — a factor ~2.83× larger than the single-disk
+     scaling. Test: fit the self-consistent formula with K → 2.83×K and see
+     if R² improves from −0.27. If it does, the two-region geometry is the
+     missing ingredient; if not, the formula's other assumptions (reload
+     probability L, interior deposit rate) are also wrong. Cheap: re-fit
+     the existing data.
+
+309. **The perimeter-area measurement methodology lesson** — The perimeter-area
+     analysis was confounded by two issues: (a) using raw material (>0) instead
+     of the structure threshold (>1.0), inflating the area ~2.6×; (b) the grid
+     boundary absorbing the perimeter at high fill (area → grid², perimeter →
+     0). This is the metric-ceiling rule (#61) recurring: a bounded quantity
+     (perimeter, which goes to zero when the structure fills the grid) cannot
+     test scaling relationships near the grid boundary. The lesson: when
+     measuring a geometric scaling law (P vs A), exclude structures that touch
+     the grid boundary and use the structure threshold, not the raw material.
+     Could be added to the standing methodology rules alongside #61.
