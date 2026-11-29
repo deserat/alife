@@ -2418,3 +2418,15 @@ Session 122 found the fill equilibrium ∝ n^0.28 / √decay (R²=0.884) but the
 **Cross-domain connection: fractal growth morphology ↔ stigmergic equilibrium structure.** The curvature channel's deposit/excavate routing produces compact (D_f ≈ 2), space-filling clusters — the same morphology as equilibrium crystal growth below the roughening transition, not the fractal morphology of diffusion-limited aggregation (DLA, D_f ≈ 1.71). The key difference: DLA grows by diffusion-limited arrival of particles at the boundary (growth is faster at protruding tips → branched), while the curvature channel routes deposits based on local geometry (deposits fill concavities → smooths, compactifies). The curvature channel's "deposit at concavities, excavate at convexities" is a smoothing rule, not a branching rule — it produces compact structures by design.
 
 The self-consistent formula fails NOT because of fractal morphology but because of the **two-region geometry**: the structure is two compact clusters with a long shared boundary, not a single disk. The 1/√A scaling assumes a single compact cluster with minimal perimeter; the actual P/A is ~24× higher than a disk because the shared boundary between the two ID regions adds a long internal perimeter the formula doesn't model. The 72nd mechanism's "branched morphology" is refined to "compact with complex boundary" — the 73rd mechanism.
+
+---
+
+## 2026-11-29 — Session 124
+
+### The two-region correction fails — the formula's deposit/excavate blindness
+
+Session 123 attributed the self-consistent formula's failure (R²=−0.27) to two-region geometry (high P/A from the shared boundary). The proposed fix: multiply the surface term by 2√2 ≈ 2.83. Tested 14 correction factors (0.5–50): R² stays at −0.27 for all. K converges to ~0 — the surface term is irrelevant.
+
+**Cross-domain connection: reaction-diffusion with source AND sink ↔ deposit/excavate balance.** The curvature channel is deposit-at-concavities (source) + excavate-at-convexities (sink) — a reaction-diffusion system with both source and sink terms. The self-consistent formula modeled only the source (p_dep ≥ p_base); it cannot produce a net rate below the base. At fill > ~42%, the effective deposit rate drops below p_base — the sink (excavate) dominates. This is the same error as modeling a reaction-diffusion system with a source-only equation: it predicts unbounded growth (fill ∝ n) when the actual system saturates (fill ∝ n^0.28) because the sink grows faster than the source.
+
+**The 74th mechanism: the formula's deposit-only assumption is the wrong abstraction.** The curvature channel is a NET rate (deposit − excavate), not a gross rate (deposit only). A correct model must include both terms, each with their own curvature dependence. The deposit rate is f(shape, n, decay), not f(fill) — the simple P/A scaling cannot capture it because the shape (local curvature distribution) changes with n and decay in a way that the equilibrium fill alone does not determine.

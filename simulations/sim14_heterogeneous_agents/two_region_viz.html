@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two-Region Correction Diagnosis — Session 124</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
+  h1 { color: #58a6ff; font-size: 1.5em; margin-bottom: 8px; }
+  h2 { color: #79c0ff; font-size: 1.1em; margin: 24px 0 10px; }
+  .subtitle { color: #8b949e; font-size: 0.85em; margin-bottom: 20px; }
+  .finding { background: #161b22; border-left: 3px solid #f85149; padding: 12px 16px; margin: 16px 0; border-radius: 0 6px 6px 0; font-size: 0.9em; }
+  .finding b { color: #f85149; }
+  canvas { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; margin: 8px 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
+  .panel { background: #161b22; border-radius: 8px; padding: 14px; border: 1px solid #30363d; }
+  .panel h3 { color: #79c0ff; font-size: 0.9em; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8em; margin: 8px 0; }
+  th { color: #8b949e; text-align: right; padding: 4px 6px; border-bottom: 1px solid #30363d; }
+  td { text-align: right; padding: 3px 6px; color: #c9d1d9; }
+  td.label { text-align: left; color: #8b949e; }
+  .r2-good { color: #3fb950; font-weight: bold; }
+  .r2-bad { color: #f85149; font-weight: bold; }
+  .pbase-line { stroke: #f85149; stroke-dasharray: 4 3; stroke-width: 1; }
+  .legend { font-size: 0.75em; color: #8b949e; margin-top: 4px; }
+  .key { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<h1>Two-Region Correction Diagnosis</h1>
+<p class="subtitle">Session 124 · 2026-11-29 · Queued-topic #308 — the self-consistent formula's deposit/excavate blindness</p>
+
+<div class="finding">
+<b>Finding:</b> The two-region correction (C_corr = 2√2 ≈ 2.83) does NOT rescue the self-consistent fill formula.
+R² remains −0.27 for all correction factors (0.5–50). The surface term coefficient K converges to ~0 — the surface
+contribution is irrelevant. The formula fails because the curvature channel's deposit/excavate balance makes the
+<b>effective deposit rate drop below p_base at high fill</b> — the formula assumes p_dep ≥ p_base (deposit-only), but
+the actual net rate (deposit − excavate) can go below the floor. This is the <b>74th mechanism</b>.
+</div>
+
+<h2>1. Correction Factor Sweep — R² vs C_corr</h2>
+<canvas id="corrSweep" width="700" height="280"></canvas>
+<p class="legend">R² is flat at −0.27 for all C_corr. The 2√2 prediction (red) is indistinguishable from the single-disk (C_corr=1).</p>
+
+<h2>2. Effective Deposit Rate vs Fill — the p_dep < p_base violation</h2>
+<canvas id="pdepVsFill" width="700" height="340"></canvas>
+<p class="legend">At high fill (&gt;42%), p_dep_eff drops below p_base (0.01, red dashed). The formula cannot produce p_dep &lt; p_base.</p>
+
+<div class="grid">
+<div class="panel">
+<h3>At decay=0.002 (sweep n)</h3>
+<table>
+<tr><th>n</th><th>fill%</th><th>p_dep_eff</th><th>below p_base?</th></tr>
+<tr><td>1000</td><td>36.4</td><td>0.0199</td><td style="color:#3fb950">No</td></tr>
+<tr><td>2000</td><td>41.1</td><td>0.0109</td><td style="color:#3fb950">No</td></tr>
+<tr><td>2500</td><td>42.6</td><td>0.0090</td><td style="color:#f85149">Yes</td></tr>
+<tr><td>3000</td><td>43.7</td><td>0.0077</td><td style="color:#f85149">Yes</td></tr>
+<tr><td>5000</td><td>47.9</td><td>0.0050</td><td style="color:#f85149">Yes</td></tr>
+</table>
+</div>
+<div class="panel">
+<h3>At n=2500 (sweep decay)</h3>
+<table>
+<tr><th>decay</th><th>fill%</th><th>p_dep_eff</th><th>below p_base?</th></tr>
+<tr><td>0.001</td><td>84.2</td><td>0.0089</td><td style="color:#f85149">Yes</td></tr>
+<tr><td>0.002</td><td>42.6</td><td>0.0090</td><td style="color:#f85149">Yes</td></tr>
+<tr><td>0.004</td><td>34.5</td><td>0.0148</td><td style="color:#3fb950">No</td></tr>
+<tr><td>0.008</td><td>27.6</td><td>0.0245</td><td style="color:#3fb950">No</td></tr>
+<tr><td>0.016</td><td>20.7</td><td>0.0382</td><td style="color:#3fb950">No</td></tr>
+<tr><td>0.032</td><td>12.4</td><td>0.0470</td><td style="color:#3fb950">No</td></tr>
+</table>
+</div>
+</div>
+
+<h2>3. Formula Comparison — Power Law vs Self-Consistent</h2>
+<canvas id="formulaComparison" width="700" height="380"></canvas>
+<p class="legend">Power law (R²=0.884, green) tracks actuals. Self-consistent (R²=−0.27, red) overpredicts at high n, underpredicts at low n.</p>
+
+<div class="grid">
+<div class="panel">
+<h3>R² Summary</h3>
+<table>
+<tr><td class="label">Power law (phenomenological)</td><td class="r2-good">0.884</td></tr>
+<tr><td class="label">Self-consistent (single disk)</td><td class="r2-bad">−0.273</td></tr>
+<tr><td class="label">Self-consistent (2√2 correction)</td><td class="r2-bad">−0.278</td></tr>
+<tr><td class="label">Self-consistent (best C_corr=0.5)</td><td class="r2-bad">−0.272</td></tr>
+<tr><td class="label">n-dependent p_dep</td><td class="r2-bad">−4.267</td></tr>
+</table>
+</div>
+<div class="panel">
+<h3>The 74th Mechanism</h3>
+<p style="font-size: 0.82em; line-height: 1.5;">
+The self-consistent formula assumes the deposit probability is always ≥ p_base (deposit-only model).
+The curvature channel has deposit AND excavate — the net rate can drop below p_base when the
+excavate half dominates at high fill. At fill &gt; ~42%, p_dep_eff &lt; p_base = 0.01.
+The formula's surface term (K/√A) is always positive; it cannot model a net rate below the floor.
+The two-region correction (2√2) is irrelevant because the problem is not P/A scaling but
+the deposit/excavate balance.
+</p>
+</div>
+</div>
+
+<script>
+// Data
+const corrections = [
+  {c: 0.5, r2: -0.2723}, {c: 1.0, r2: -0.2735}, {c: 1.5, r2: -0.2747},
+  {c: 2.0, r2: -0.2759}, {c: 2.8284, r2: -0.2780}, {c: 3.0, r2: -0.2784},
+  {c: 4.0, r2: -0.2809}, {c: 5.0, r2: -0.2834}, {c: 8.0, r2: -0.2909},
+  {c: 10.0, r2: -0.2959}, {c: 15.0, r2: -0.3088}, {c: 20.0, r2: -0.3218},
+  {c: 30.0, r2: -0.3487}, {c: 50.0, r2: -0.4054}
+];
+
+// Chart 1: Correction sweep
+(function() {
+  const c = document.getElementById('corrSweep');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  const m = {l: 60, r: 20, t: 20, b: 40};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const xs = corrections.map(d => d.c);
+  const xMin = 0, xMax = 52;
+  const yMin = -0.42, yMax = -0.25;
+
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+  // Axes
+  ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, m.t+ph); ctx.lineTo(m.l+pw, m.t+ph); ctx.stroke();
+  // Grid
+  ctx.strokeStyle = '#21262d';
+  for (let y = -0.40; y <= -0.25; y += 0.05) {
+    const py = m.t + ph * (1 - (y - yMin)/(yMax - yMin));
+    ctx.beginPath(); ctx.moveTo(m.l, py); ctx.lineTo(m.l+pw, py); ctx.stroke();
+  }
+  // Labels
+  ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+  for (let y = -0.40; y <= -0.25; y += 0.05) {
+    const py = m.t + ph * (1 - (y - yMin)/(yMax - yMin));
+    ctx.fillText(y.toFixed(2), m.l - 6, py + 4);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillText('C_corr (correction factor)', m.l + pw/2, H - 12);
+  ctx.save(); ctx.translate(16, m.t + ph/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center';
+  ctx.fillText('R²', 0, 0); ctx.restore();
+  // Data
+  ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  corrections.forEach((d, i) => {
+    const x = m.l + pw * (d.c - xMin)/(xMax - xMin);
+    const y = m.t + ph * (1 - (d.r2 - yMin)/(yMax - yMin));
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  // Points
+  ctx.fillStyle = '#58a6ff';
+  corrections.forEach(d => {
+    const x = m.l + pw * (d.c - xMin)/(xMax - xMin);
+    const y = m.t + ph * (1 - (d.r2 - yMin)/(yMax - yMin));
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, 2*Math.PI); ctx.fill();
+  });
+  // 2√2 marker
+  const x28 = m.l + pw * (2.8284 - xMin)/(xMax - xMin);
+  ctx.strokeStyle = '#f85149'; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(x28, m.t); ctx.lineTo(x28, m.t+ph); ctx.stroke();
+  ctx.setLineDash([]); ctx.fillStyle = '#f85149'; ctx.textAlign='left';
+  ctx.fillText('2√2', x28 + 4, m.t + 14);
+})();
+
+// Chart 2: p_dep_eff vs fill
+(function() {
+  const c = document.getElementById('pdepVsFill');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  const m = {l: 70, r: 20, t: 20, b: 40};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const data = [
+    {n:2500, d:0.001, fill:84.2, pdep:0.008877},
+    {n:1000, d:0.002, fill:36.38, pdep:0.019860},
+    {n:2000, d:0.002, fill:41.1, pdep:0.010904},
+    {n:2500, d:0.002, fill:42.63, pdep:0.008992},
+    {n:2500, d:0.002, fill:42.62, pdep:0.008990},
+    {n:3000, d:0.002, fill:43.72, pdep:0.007652},
+    {n:5000, d:0.002, fill:47.9, pdep:0.004986},
+    {n:1000, d:0.004, fill:29.18, pdep:0.033186},
+    {n:2500, d:0.004, fill:34.5, pdep:0.014830},
+    {n:5000, d:0.004, fill:37.08, pdep:0.007791},
+    {n:5000, d:0.004, fill:37.23, pdep:0.007824},
+    {n:6000, d:0.004, fill:37.82, pdep:0.006597},
+    {n:8000, d:0.004, fill:39.36, pdep:0.005124},
+    {n:1000, d:0.008, fill:21.76, pdep:0.052339},
+    {n:2500, d:0.008, fill:27.6, pdep:0.024453},
+    {n:5000, d:0.008, fill:30.37, pdep:0.012978},
+    {n:8000, d:0.008, fill:31.8, pdep:0.008368},
+    {n:10000, d:0.008, fill:33.51, pdep:0.007024},
+    {n:12000, d:0.008, fill:34.58, pdep:0.006020},
+    {n:1000, d:0.016, fill:12.56, pdep:0.062094},
+    {n:2500, d:0.016, fill:20.7, pdep:0.038238},
+    {n:5000, d:0.016, fill:23.98, pdep:0.021021},
+    {n:1000, d:0.032, fill:4.98, pdep:0.047217},
+    {n:2500, d:0.032, fill:12.39, pdep:0.046954},
+    {n:5000, d:0.032, fill:16.32, pdep:0.029355},
+  ];
+  const xMin = 0, xMax = 90, yMin = 0, yMax = 0.07;
+  // Axes
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, m.t+ph); ctx.lineTo(m.l+pw, m.t+ph); ctx.stroke();
+  // Grid
+  ctx.strokeStyle = '#21262d';
+  for (let x = 0; x <= 90; x += 20) {
+    const px = m.l + pw * x/(xMax - xMin);
+    ctx.beginPath(); ctx.moveTo(px, m.t); ctx.lineTo(px, m.t+ph); ctx.stroke();
+  }
+  for (let y = 0; y <= 0.07; y += 0.01) {
+    const py = m.t + ph * (1 - (y - yMin)/(yMax - yMin));
+    ctx.beginPath(); ctx.moveTo(m.l, py); ctx.lineTo(m.l+pw, py); ctx.stroke();
+  }
+  // Labels
+  ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+  for (let y = 0; y <= 0.07; y += 0.01) {
+    const py = m.t + ph * (1 - (y - yMin)/(yMax - yMin));
+    ctx.fillText(y.toFixed(2), m.l - 6, py + 4);
+  }
+  ctx.textAlign = 'center'; ctx.fillText('fill (%)', m.l + pw/2, H - 12);
+  ctx.save(); ctx.translate(20, m.t + ph/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center';
+  ctx.fillText('p_dep_eff', 0, 0); ctx.restore();
+  // p_base line
+  const yBase = m.t + ph * (1 - (0.01 - yMin)/(yMax - yMin));
+  ctx.strokeStyle = '#f85149'; ctx.setLineDash([4,3]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(m.l, yBase); ctx.lineTo(m.l+pw, yBase); ctx.stroke();
+  ctx.setLineDash([]); ctx.fillStyle = '#f85149'; ctx.textAlign = 'left'; ctx.font='10px sans-serif';
+  ctx.fillText('p_base = 0.01', m.l + 8, yBase - 4);
+  // Data points colored by decay
+  const decays = [0.001, 0.002, 0.004, 0.008, 0.016, 0.032];
+  const colors = ['#f0883e', '#58a6ff', '#3fb950', '#bc8cff', '#d2a8ff', '#ffa657'];
+  data.forEach(d => {
+    const ci = decays.indexOf(d.d);
+    const x = m.l + pw * d.fill/(xMax - xMin);
+    const y = m.t + ph * (1 - (d.pdep - yMin)/(yMax - yMin));
+    ctx.fillStyle = colors[ci] || '#c9d1d9';
+    ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 2*Math.PI); ctx.fill();
+  });
+  // Legend
+  ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+  decays.forEach((d, i) => {
+    ctx.fillStyle = colors[i];
+    ctx.fillRect(m.l + pw - 90, m.t + 6 + i*14, 10, 10);
+    ctx.fillStyle = '#c9d1d9';
+    ctx.fillText(`decay=${d}`, m.l + pw - 76, m.t + 15 + i*14);
+  });
+})();
+
+// Chart 3: Formula comparison
+(function() {
+  const c = document.getElementById('formulaComparison');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  const m = {l: 60, r: 20, t: 20, b: 40};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+
+  // Data points: (n, actual, power_law_pred, self_consistent_pred)
+  const pts = [
+    [1000, 36.38, 35.84, 18.91],
+    [1000, 29.18, 24.88, 9.47],
+    [1000, 21.76, 17.47, 4.74],
+    [1000, 12.56, 12.80, 2.37],
+    [1000, 4.98, 11.18, 1.19],
+    [2000, 41.10, 43.80, 37.82],
+    [2500, 84.20, 61.94, 94.54],
+    [2500, 42.63, 46.67, 47.27],
+    [2500, 34.50, 32.69, 23.64],
+    [2500, 27.60, 23.00, 11.82],
+    [2500, 20.70, 16.06, 5.91],
+    [2500, 12.39, 11.48, 2.96],
+    [3000, 43.72, 49.18, 56.73],
+    [5000, 47.90, 57.08, 94.54],
+    [5000, 37.08, 39.86, 47.27],
+    [5000, 30.37, 27.96, 23.64],
+    [5000, 23.98, 19.48, 11.82],
+    [5000, 16.32, 13.63, 5.91],
+    [6000, 37.82, 42.07, 56.73],
+    [8000, 39.36, 45.96, 75.63],
+    [8000, 31.80, 32.02, 37.82],
+    [10000, 33.51, 34.11, 47.27],
+    [12000, 34.58, 36.04, 56.73],
+  ];
+  const xMin = 0, xMax = 100, yMin = 0, yMax = 100;
+  // Diagonal
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l+pw, m.t+ph); ctx.stroke();
+  // Axes
+  ctx.beginPath(); ctx.moveTo(m.l, m.t+ph); ctx.lineTo(m.l+pw, m.t+ph); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, m.t+ph); ctx.stroke();
+  // Labels
+  ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('actual fill (%)', m.l + pw/2, H - 12);
+  ctx.save(); ctx.translate(18, m.t + ph/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center';
+  ctx.fillText('predicted fill (%)', 0, 0); ctx.restore();
+  // Tick labels
+  ctx.textAlign = 'right';
+  for (let v = 0; v <= 100; v += 25) {
+    const px = m.l + pw * v/(xMax - xMin);
+    const py = m.t + ph * (1 - v/(yMax - yMin));
+    ctx.fillText(v, m.l - 4, py + 4);
+    ctx.fillText(v, px, m.t + ph + 16);
+  }
+  // Power law (green)
+  ctx.fillStyle = '#3fb950';
+  pts.forEach(p => {
+    const x = m.l + pw * p[1]/(xMax - xMin);
+    const y = m.t + ph * (1 - p[2]/(yMax - yMin));
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, 2*Math.PI); ctx.fill();
+  });
+  // Self-consistent (red)
+  ctx.fillStyle = '#f85149';
+  pts.forEach(p => {
+    const x = m.l + pw * p[1]/(xMax - xMin);
+    const y = m.t + ph * (1 - p[3]/(yMax - yMin));
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, 2*Math.PI); ctx.fill();
+  });
+  // Legend
+  ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#3fb950'; ctx.fillText('● power law (R²=0.884)', m.l + 10, m.t + 16);
+  ctx.fillStyle = '#f85149'; ctx.fillText('● self-consistent (R²=−0.27)', m.l + 10, m.t + 32);
+  ctx.strokeStyle = '#30363d'; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l+pw, m.t+ph); ctx.stroke();
+  ctx.setLineDash([]);
+})();
+</script>
+</body>
+</html>

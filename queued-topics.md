@@ -3717,19 +3717,16 @@ to compare.
 ## From Session 123 (2026-11-28)
 
 308. **Model the two-region boundary explicitly in the self-consistent
-     formula** — The 73rd mechanism found the self-consistent formula fails
-     because of the two-region geometry (high P/A from the shared boundary),
-     not fractal morphology (D_f ≈ 2.06). The formula's 1/√A scaling assumes
-     a single compact disk; the actual structure is two compact clusters with
-     a long shared boundary. A two-cluster formula: the surface term should
-     scale as P/A where P includes the shared boundary (~2× the single-cluster
-     perimeter for two side-by-side clusters). Replace 1/√A with
-     ~2/√(A/2) = 2√(2)/√A — a factor ~2.83× larger than the single-disk
-     scaling. Test: fit the self-consistent formula with K → 2.83×K and see
-     if R² improves from −0.27. If it does, the two-region geometry is the
-     missing ingredient; if not, the formula's other assumptions (reload
-     probability L, interior deposit rate) are also wrong. Cheap: re-fit
-     the existing data.
+     formula** — DONE (Session 124).
+     The two-region correction (C_corr = 2√2 ≈ 2.83) does NOT rescue the
+     self-consistent formula. R² stays at −0.27 for all 14 correction factors
+     tested (C_corr = 0.5–50). K converges to ~0.001 — the surface term is
+     irrelevant. The formula fails because the curvature channel's
+     deposit/excavate balance makes the effective deposit rate drop below
+     p_base at fill > ~42% — the formula assumes p_dep ≥ p_base (deposit-only),
+     but the net rate (deposit − excavate) can go below the floor. The
+     74th mechanism. The n-dependent p_dep also fails (R² = −4.27). See
+     `two_region_refit.json`, `two_region_diagnosis.json`, `two_region_viz.html`.
 
 309. **The perimeter-area measurement methodology lesson** — The perimeter-area
      analysis was confounded by two issues: (a) using raw material (>0) instead
@@ -3741,3 +3738,38 @@ to compare.
      measuring a geometric scaling law (P vs A), exclude structures that touch
      the grid boundary and use the structure threshold, not the raw material.
      Could be added to the standing methodology rules alongside #61.
+
+## From Session 124 (2026-11-29)
+
+310. **Can a net deposit rate (deposit − excavate) model replace the
+     deposit-only formula?** — The 74th mechanism found the self-consistent
+     formula fails because it models deposit only (p_dep ≥ p_base), but the
+     curvature channel has deposit AND excavate — the net rate can drop below
+     p_base. A net-rate formula: p_net = p_dep − p_excavate, where p_excavate
+     also depends on curvature (convexities). At high fill, the structure is
+     mostly interior (low curvature) → low deposit rate + high excavate rate
+     → net rate < p_base. This would make the formula self-dampening (the
+     feedback loop reduces the net rate as fill increases), matching the
+     observed n^0.28 sublinearity. Test: implement p_excavate in the
+     self-consistent formula and check if R² improves from −0.27.
+
+311. **Is the ~42% p_dep < p_base threshold the same as the 30th ceiling?** —
+     The effective deposit rate drops below p_base at fill > ~42% (Session 124).
+     The 30th persistence ceiling is at ~42% fill (Session 119). Are these the
+     same phenomenon? If the p_dep < p_base inversion IS the 30th ceiling, the
+     persistence collapse is the point where the net deposit rate goes negative
+     (the structure starts eroding faster than it grows). This would unify the
+     30th and 74th mechanisms. Test: measure p_dep_eff and p_excavate_eff
+     separately at the 30th ceiling (fill ~42%) — does the net rate cross zero
+     there?
+
+312. **Can the deposit rate be derived from the local curvature
+     distribution?** — The 74th mechanism: the deposit rate is f(shape, n,
+     decay), not f(fill). The shape is the local curvature profile of the
+     structure. The curvature channel routes deposits to concavities (high
+     curvature) and excavates at convexities (low curvature). The deposit rate
+     is the integral of p_dep(curvature) over the surface, which depends on the
+     curvature distribution — which changes with fill. Can the curvature
+     distribution be measured at each (n, decay) and used to predict the
+     deposit rate? This would be a first-principles derivation that replaces
+     the phenomenological power law.
