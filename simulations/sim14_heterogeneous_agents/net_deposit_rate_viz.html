@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net Deposit Rate vs Fill Level — Session 125</title>
+<style>
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, sans-serif; margin: 0; padding: 20px; }
+  h1 { color: #58a6ff; font-size: 1.3em; margin-bottom: 4px; }
+  h2 { color: #8b949e; font-size: 1em; font-weight: normal; margin-top: 0; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  .info { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 12px 16px; margin: 12px 0; font-size: 13px; line-height: 1.6; }
+  .info b { color: #58a6ff; }
+  canvas { background: #161b22; border: 1px solid #30363d; border-radius: 6px; margin: 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 12px 0; }
+  th, td { padding: 4px 8px; text-align: right; border-bottom: 1px solid #30363d; }
+  th { color: #58a6ff; text-align: center; }
+  td.fill { text-align: center; }
+  .pos { color: #3fb950; }
+  .neg { color: #f85149; }
+  .zero { color: #d29922; }
+  #loading { color: #8b949e; text-align: center; padding: 40px; font-size: 14px; }
+  .legend { display: inline-block; margin: 0 8px; font-size: 12px; }
+  .legend span { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Net Deposit Rate vs Fill Level — #310, #311</h1>
+<h2>Does the curvature channel's net deposit rate (deposit − excavate − pickup) cross zero at the 30th ceiling (~42% fill)?</h2>
+<div id="loading">Loading results.json…</div>
+<div id="content" style="display:none">
+  <div class="info">
+    <b>Queued-topics #310, #311.</b> The self-consistent fill formula (Session 124) fails because it models
+    deposit only — but the curvature channel has deposit AND excavate. The 74th mechanism: the effective
+    deposit rate drops below p_base at fill > ~42%. This sweep measures per-step deposit, excavate, and
+    pickup rates at 9 fill levels (n=500–5000, no boundary, mode= hetero, focal bias=0.3, decay=0.002, 4 seeds).
+    <br><br>
+    <b>Key question:</b> does the excavation fraction (excavations/deposits) increase with fill, and does
+    the per-termite net rate drop toward zero at the ~42% ceiling?
+  </div>
+
+  <div class="legend"><span style="background:#58a6ff"></span>Deposits/step</div>
+  <div class="legend"><span style="background:#f85149"></span>Excavations/step</div>
+  <div class="legend"><span style="background:#d29922"></span>Pickups/step</div>
+  <div class="legend"><span style="background:#3fb950"></span>Net/step</div>
+  <div class="legend"><span style="background:#8b949e"></span>Decay/step</div>
+  <br>
+
+  <canvas id="rateChart" width="1000" height="400"></canvas>
+
+  <div class="legend"><span style="background:#58a6ff"></span>Excavation fraction (exc/deposits)</div>
+  <div class="legend"><span style="background:#f85149"></span>Pickup fraction (pick/deposits)</div>
+  <div class="legend"><span style="background:#3fb950"></span>Removal fraction ((exc+pick)/deposits)</div>
+  <br>
+  <canvas id="fracChart" width="1000" height="300"></canvas>
+
+  <div class="info" id="analysis"></div>
+  <table id="dataTable"></table>
+</div>
+</div>
+
+<script>
+const COLORS = {
+  bg: '#161b22', grid: '#21262d', text: '#c9d1d9', axis: '#30363d',
+  dep: '#58a6ff', exc: '#f85149', pick: '#d29922',
+  net: '#3fb950', decay: '#8b949e', ceiling: '#7d8590'
+};
+
+async function load() {
+  try {
+    const resp = await fetch('output/net_deposit_rate.json');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('content').style.display = '';
+    render(data);
+  } catch(e) {
+    document.getElementById('loading').textContent = 'Error loading results.json: ' + e.message;
+  }
+}
+
+function render(data) {
+  const agg = data.aggregated;
+  const ns = data.n_values;
+  const fills = ns.map(n => agg[n].mean_late_fill_pct);
+  const deps = ns.map(n => agg[n].mean_deposits_per_step);
+  const excs = ns.map(n => agg[n].mean_excavations_per_step);
+  const picks = ns.map(n => agg[n].mean_pickups_per_step);
+  const nets = ns.map(n => agg[n].mean_net_per_step);
+  const decays = ns.map(n => agg[n].mean_decay_per_step);
+
+  // Rate chart
+  drawChart('rateChart', fills, [
+    {label: 'Deposits/step', data: deps, color: COLORS.dep},
+    {label: 'Excavations/step', data: excs, color: COLORS.exc},
+    {label: 'Pickups/step', data: picks, color: COLORS.pick},
+    {label: 'Net/step', data: nets, color: COLORS.net},
+    {label: 'Decay/step', data: decays, color: COLORS.decay},
+  ], 'Fill %', 'Rate per step', data.ceiling_fill);
+
+  // Fraction chart
+  const excFracs = ns.map(n => agg[n].excavation_fraction);
+  const pickFracs = ns.map(n => agg[n].pickup_fraction);
+  const removalFracs = excFracs.map((e, i) => e + pickFracs[i]);
+  drawChart('fracChart', fills, [
+    {label: 'Excavation fraction', data: excFracs, color: COLORS.dep},
+    {label: 'Pickup fraction', data: pickFracs, color: COLORS.exc},
+    {label: 'Removal fraction', data: removalFracs, color: COLORS.net},
+  ], 'Fill %', 'Fraction (exc/deposits)', data.ceiling_fill);
+
+  // Analysis text
+  const sc = data.sign_changes_net_pt || [];
+  let analysisHTML = '<b>Per-termite net rate:</b> monotonic = ' + data.net_pt_monotonic + '<br>';
+  if (sc.length > 0) {
+    analysisHTML += '<b>net_per_termite crosses zero at fill ≈ ' + sc[0].fill_at_crossing + '%</b><br>';
+  } else {
+    analysisHTML += 'net_per_termite does NOT cross zero — all positive<br>';
+  }
+  analysisHTML += '<b>Excavation fraction range:</b> ' +
+    data.excavation_fraction_range[0].toFixed(4) + ' to ' + data.excavation_fraction_range[1].toFixed(4) + '<br>';
+  analysisHTML += '<b>Removal fraction at ceiling (~' + data.ceiling_fill + '%):</b> ' +
+    data.removal_fraction_at_ceiling.toFixed(4) + '<br>';
+  analysisHTML += '<b>Determinism:</b> ' + data.determinism.deterministic;
+  document.getElementById('analysis').innerHTML = analysisHTML;
+
+  // Data table
+  const tbl = document.getElementById('dataTable');
+  let html = '<tr><th>n</th><th>Fill %</th><th>Dep/step</th><th>Exc/step</th><th>Pick/step</th>' +
+    '<th>Net/step</th><th>Decay/step</th><th>Exc frac</th><th>Pick frac</th><th>Removal frac</th></tr>';
+  for (const n of ns) {
+    const a = agg[n];
+    html += '<tr><td class="fill">' + n + '</td><td class="fill">' + a.mean_late_fill_pct.toFixed(1) +
+      '</td><td>' + a.mean_deposits_per_step.toFixed(1) +
+      '</td><td>' + a.mean_excavations_per_step.toFixed(1) +
+      '</td><td>' + a.mean_pickups_per_step.toFixed(1) +
+      '</td><td class="' + (a.mean_net_per_step >= 0 ? 'pos' : 'neg') + '">' + a.mean_net_per_step.toFixed(1) +
+      '</td><td>' + a.mean_decay_per_step.toFixed(1) +
+      '</td><td>' + a.excavation_fraction.toFixed(4) +
+      '</td><td>' + a.pickup_fraction.toFixed(4) +
+      '</td><td>' + (a.excavation_fraction + a.pickup_fraction).toFixed(4) + '</td></tr>';
+  }
+  tbl.innerHTML = html;
+}
+
+function drawChart(canvasId, xData, series, xLabel, yLabel, ceilingX) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const m = {l: 60, r: 20, t: 20, b: 45};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Scales
+  const xMin = Math.min(...xData) - 2;
+  const xMax = Math.max(...xData) + 2;
+  const allY = series.flatMap(s => s.data);
+  const yMax = Math.max(...allY) * 1.1;
+  const yMin = Math.min(0, Math.min(...allY) * 1.1);
+
+  const sx = x => m.l + (x - xMin) / (xMax - xMin) * pw;
+  const sy = y => m.t + ph - (y - yMin) / (yMax - yMin) * ph;
+
+  // Grid
+  ctx.strokeStyle = COLORS.grid;
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = m.t + i / 5 * ph;
+    ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(W - m.r, y); ctx.stroke();
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = m.l + i / 5 * pw;
+    ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, H - m.b); ctx.stroke();
+  }
+
+  // Ceiling line
+  if (ceilingX !== undefined) {
+    ctx.strokeStyle = COLORS.ceiling;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(sx(ceilingX), m.t);
+    ctx.lineTo(sx(ceilingX), H - m.b);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.ceiling;
+    ctx.font = '10px sans-serif';
+    ctx.fillText('ceiling ~' + ceilingX + '%', sx(ceilingX) + 4, m.t + 12);
+  }
+
+  // Zero line
+  if (yMin < 0) {
+    ctx.strokeStyle = COLORS.axis;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(m.l, sy(0));
+    ctx.lineTo(W - m.r, sy(0));
+    ctx.stroke();
+  }
+
+  // Axes labels
+  ctx.fillStyle = COLORS.text;
+  ctx.font = '11px sans-serif';
+  ctx.fillText(xLabel, W / 2 - 20, H - 8);
+  ctx.save();
+  ctx.translate(12, H / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+
+  // Y-axis ticks
+  ctx.font = '10px sans-serif';
+  for (let i = 0; i <= 5; i++) {
+    const val = yMin + (yMax - yMin) * i / 5;
+    const y = m.t + ph - i / 5 * ph;
+    ctx.fillText(val.toFixed(1), 4, y + 3);
+  }
+  // X-axis ticks
+  for (let i = 0; i <= 5; i++) {
+    const val = xMin + (xMax - xMin) * i / 5;
+    const x = m.l + i / 5 * pw;
+    ctx.fillText(val.toFixed(0), x - 8, H - m.b + 14);
+  }
+
+  // Plot series
+  for (const s of series) {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < xData.length; i++) {
+      const x = sx(xData[i]);
+      const y = sy(s.data[i]);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Points
+    ctx.fillStyle = s.color;
+    for (let i = 0; i < xData.length; i++) {
+      ctx.beginPath();
+      ctx.arc(sx(xData[i]), sy(s.data[i]), 3, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+
+  // Legend
+  ctx.font = '11px sans-serif';
+  let lx = m.l + 10;
+  for (const s of series) {
+    ctx.fillStyle = s.color;
+    ctx.fillRect(lx, m.t + 4, 10, 10);
+    ctx.fillStyle = COLORS.text;
+    ctx.fillText(s.label, lx + 14, m.t + 13);
+    lx += ctx.measureText(s.label).width + 40;
+  }
+}
+
+load();
+</script>
+</body>
+</html>

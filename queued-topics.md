@@ -3742,26 +3742,30 @@ to compare.
 ## From Session 124 (2026-11-29)
 
 310. **Can a net deposit rate (deposit − excavate) model replace the
-     deposit-only formula?** — The 74th mechanism found the self-consistent
-     formula fails because it models deposit only (p_dep ≥ p_base), but the
-     curvature channel has deposit AND excavate — the net rate can drop below
-     p_base. A net-rate formula: p_net = p_dep − p_excavate, where p_excavate
-     also depends on curvature (convexities). At high fill, the structure is
-     mostly interior (low curvature) → low deposit rate + high excavate rate
-     → net rate < p_base. This would make the formula self-dampening (the
-     feedback loop reduces the net rate as fill increases), matching the
-     observed n^0.28 sublinearity. Test: implement p_excavate in the
-     self-consistent formula and check if R² improves from −0.27.
+     deposit-only formula?** — DONE (Session 125).
+     The net rate model CAN replace the deposit-only formula: the
+     excavation fraction increases from 48% to 60% with fill (29%–48%),
+     explaining why the deposit-only formula overestimates. But the
+     per-termite net rate does NOT cross zero — it increases monotonically
+     (0.126 → 0.140, ratio 1.11). The net rate is always positive; the
+     structure is always growing at all fill levels tested. The 74th
+     mechanism is confirmed (the formula ignores excavation) but the 30th
+     ceiling is NOT a net growth threshold. See `net_deposit_rate.py`,
+     `output/net_deposit_rate.json`, `net_deposit_rate_viz.html`.
 
 311. **Is the ~42% p_dep < p_base threshold the same as the 30th ceiling?** —
-     The effective deposit rate drops below p_base at fill > ~42% (Session 124).
-     The 30th persistence ceiling is at ~42% fill (Session 119). Are these the
-     same phenomenon? If the p_dep < p_base inversion IS the 30th ceiling, the
-     persistence collapse is the point where the net deposit rate goes negative
-     (the structure starts eroding faster than it grows). This would unify the
-     30th and 74th mechanisms. Test: measure p_dep_eff and p_excavate_eff
-     separately at the 30th ceiling (fill ~42%) — does the net rate cross zero
-     there?
+     DONE (Session 125). FALSIFIED. The 30th ceiling is a structural
+     over-splitting limit (lc/rc > 5), not a net growth threshold. The
+     per-termite net rate at the ceiling (~42% fill) is 0.134 — positive
+     and still increasing. The p_dep_eff < p_base threshold (74th
+     mechanism) is a formula artifact (the deposit-only formula can't
+     model the ~56% excavation at the ceiling); the 30th ceiling is a
+     structural property (the compact two-region arrangement breaks down).
+     The 75th mechanism: the 74th and 30th are different phenomena at
+     the same fill level. Methodology lesson: a formula's parameter
+     crossing a threshold is not the same as the actual quantity crossing
+     the same threshold. See `net_deposit_rate.py`,
+     `output/net_deposit_rate.json`, `net_deposit_rate_viz.html`.
 
 312. **Can the deposit rate be derived from the local curvature
      distribution?** — The 74th mechanism: the deposit rate is f(shape, n,
