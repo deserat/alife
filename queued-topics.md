@@ -3698,14 +3698,23 @@ to compare.
      `fractal_dimension.py`, `output/fractal_dimension.json`, `fractal_dimension_viz.html`.
      NEXT: model the two-region boundary explicitly in the self-consistent formula (#308).
 
-306. **Does the power law hold at other grid sizes?** — The fill ∝ n^0.28 / √decay
-     was measured at 160×160. The absolute-spatial-scale principle (Session 85)
-     predicts the n-exponent should change with grid size (the focal bias's
-     concentration weakens differently on different grids). Test: run the fill
-     equilibrium sweep at 80×80 and 320×320. If α changes, the power law is
-     grid-size-dependent (the exponents encode the focal bias's grid-size
-     interaction). If α is universal, the scaling is a fundamental property
-     of the curvature channel's deposit/decay dynamics.
+306. **Does the power law hold at other grid sizes?** — DONE (Session 126).
+     The fill ∝ n^0.28 / √decay was measured at 160×160. The absolute-spatial-scale
+     principle (Session 85) predicts the n-exponent should change with grid size.
+     TESTED at 80×80 and 320×320:
+     - 80×80 (fill<50%): α=1.29, β=-1.36, R²=0.85 (13 pts) — superlinear in n
+     - 160×160 (fill<95%): α=0.28, β=-0.50, R²=0.88 (25 pts) — sublinear (established)
+     - 320×320 (fill<95%): α=0.49, β=-0.72, R²=0.98 (6 pts) — moderately sublinear
+     The 160×160 formula CANNOT predict fill at other grid sizes (mean |err|~16%
+     for both). The 76th mechanism: the fill power law's exponents encode the
+     focal bias's grid-size interaction, not the curvature channel's intrinsic
+     dynamics. The 80×80 α=1.29 (superlinear) vs 160×160 α=0.28 (sublinear) —
+     the smaller grid has stronger n-scaling because the focal bias is more
+     effective. The non-monotonic α (80→160 decreases, 160→320 increases) is
+     because the power law is an approximation whose fitted α depends on the
+     n range and saturation level at each grid. See
+     `fill_equilibrium_grids.py`, `output/fill_equilibrium_grids.json`,
+     `fill_equilibrium_grids_viz.html`.
 
 307. **Can the power law predict the focal bias's fill modulation?** — The
      fill ∝ n^0.28 / √decay was measured at focal bias=0.3. Session 120 found

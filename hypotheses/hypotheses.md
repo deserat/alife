@@ -2,8 +2,8 @@
 title: "Hypotheses"
 topic: "testable hypotheses for the multi-scale ALife composition project"
 status: active
-date: "2026-11-28"
-session: 123
+date: "2026-12-01"
+session: 126
 count: 11
 active: [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11]
 logs: ["logs/H1/", "logs/H2/", "logs/H3/", "logs/H4/", "logs/H5/", "logs/H6/", "logs/H7/", "logs/H8/", "logs/H9/", "logs/H10/", "logs/H11/"]
@@ -70,7 +70,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 
 **For an emergent structure to persist as a new actor at a higher scale, it must be autopoietic — it must maintain the network that constitutes it.** Self-maintenance is the persistence condition. Without it, emergent structures are transient patterns, not new actors.
 
-**Status:** Refined (Session 125). The 75th mechanism: the net deposit rate does NOT cross zero at the 30th ceiling — the per-termite net rate increases monotonically (0.126 → 0.140) across all fill levels (29%–48%). The excavation fraction increases from 48% to 60% (confirming the 74th mechanism — the deposit-only formula overestimates), but the net rate stays positive. The 30th ceiling (~42% fill) is a structural over-splitting limit (lc/rc > 5), not a net growth threshold. The 74th (formula artifact) and 30th (structural property) are different phenomena at the same fill level. Session 124: the 74th mechanism — the two-region correction (2√2) does NOT rescue the self-consistent formula (R² stays −0.27); K→0 (surface term irrelevant); the formula fails because the curvature channel's deposit/excavate balance makes the effective deposit rate drop below p_base at fill > ~42% — but this is the formula's p_dep_eff, not the actual net rate. Session 123: the 73rd mechanism — D_f ≈ 2.06 compact, not fractal; the formula fails from two-region geometry (high P/A), not branched morphology. Session 122: the 72nd mechanism — fill ∝ n^0.28 / √decay (R²=0.884), not the naive n/decay; the deposit rate is structure-dependent (surface-to-volume feedback). Session 121: the 71st mechanism — the ~42% ceiling is NOT the Moore percolation threshold (~40.7%); the structures percolate at 21% fill (4/4 per-ID spanning) where random does not (16/100). Session 120: the 70th mechanism — the ceiling does NOT shift with focal bias strength (bias controls fill, not the ceiling). Session 119: the 69th mechanism — the ceiling is universal across decay values. Session 115–118: the composition mechanism is the focal bias (exogenous + compact spatial arrangement); exogeneity is necessary but not sufficient; compact arrangement is specifically required; endogenous attraction produces partial composition (cf=0.70) but leaks the 1-seed control (2/4).
+**Status:** Refined (Session 126). The 76th mechanism: the fill power law's exponents (α, β, C) are grid-size-specific, not universal. 80×80 α=1.29 (superlinear, fill<50%), 160×160 α=0.28 (sublinear), 320×320 α=0.49 (moderately sublinear). The 160×160 formula cannot predict fill at 80×80 (mean |err|=16.4%) or 320×320 (mean |err|=16.3%). The absolute-spatial-scale principle is confirmed: the focal bias makes the fill scaling grid-size-dependent. Session 125: the 75th mechanism — the net deposit rate does NOT cross zero at the 30th ceiling (per-termite net rate increases 0.126→0.140). Session 124: the 74th mechanism — the two-region correction does NOT rescue the self-consistent formula (R² stays −0.27). Session 123: D_f ≈ 2.06 compact, not fractal. Session 122: fill ∝ n^0.28 / √decay (R²=0.884). Session 115–118: the composition mechanism is the focal bias; exogeneity is necessary but not sufficient.
 
 **Log:** [logs/H5/](logs/H5/)
 
@@ -216,7 +216,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 | H2: ANT Translation | Unchanged | Theoretical, untested | [H2](logs/H2/) |
 | H3: Quasi-Object | Strengthened | Stigmergy literature support; Echo partial support | [H3](logs/H3/) |
 | H4: Dynamic Environment | Refined | Fitness landscape criticism supports this | [H4](logs/H4/) |
-| H5: Autopoiesis | Refined (S125) | 75th mechanism: net rate does NOT cross zero at 30th ceiling; per-termite net rate increases (0.126→0.140); excavation frac 48%→60% confirms 74th; 30th is over-splitting not net growth; 74th is formula artifact vs 30th structural property — different phenomena at same fill | [H5](logs/H5/) |
+| H5: Autopoiesis | Refined (S126) | 76th mechanism: fill power law exponents are grid-size-specific (80×80 α=1.29, 160×160 α=0.28, 320×320 α=0.49); 160×160 formula can't predict other grids (mean |err|~16%); absolute-spatial-scale principle confirmed; exponents encode focal bias's grid-size interaction | [H5](logs/H5/) |
 | H6: Multi-Scale Autopoiesis | Refined (S77) | 12th member fully lost at n=11000–14000 (~84–99% fill): 1s l2=0/4; progressive loss, not sharp threshold | [H6](logs/H6/) |
 | H7: Trace→Actor Crossing | Refined ×67 (S115): H7 is a curvature-channel epiphenomenon, NOT the composition mechanism; perfect composition without H7 (focal-only: H7=0/4, cf=1.0); crossing requires curvature dynamics; fill cap saturation at n=15000; g* limit n≈14000; H7=4/4 all densities; L2=0/4; 30th persists; 43rd saturation at n≈14000 | [H7](logs/H7/) |
 | H8: Complexity Enables OEE | NEW | Kaznatcheev (2019), Wiser et al. (2013) | [H8](logs/H8/) |

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fill Power Law — Grid-Size Scaling (Session 126)</title>
+<style>
+  body { background: #0d1117; color: #c9d1d9; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 20px; }
+  h1 { color: #58a6ff; font-size: 1.4em; margin: 0 0 4px; }
+  h2 { color: #8b949e; font-size: 1.1em; margin: 24px 0 8px; }
+  .subtitle { color: #8b949e; font-size: 0.85em; margin-bottom: 16px; }
+  canvas { display: block; margin: 12px auto; max-width: 900px; }
+  table { border-collapse: collapse; margin: 12px auto; font-size: 0.85em; }
+  th, td { border: 1px solid #30363d; padding: 6px 12px; text-align: right; }
+  th { color: #58a6ff; background: #161b22; }
+  td { color: #c9d1d9; }
+  .grid-80 { color: #f0883e; }
+  .grid-160 { color: #58a6ff; }
+  .grid-320 { color: #56d364; }
+  .key-finding { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 12px 16px; margin: 12px 0; font-size: 0.9em; }
+  .key-finding strong { color: #58a6ff; }
+  .err-neg { color: #f85149; }
+  .err-pos { color: #f0883e; }
+  .legend { display: flex; gap: 20px; justify-content: center; margin: 8px 0; font-size: 0.85em; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .loading { text-align: center; color: #8b949e; padding: 40px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>Fill Power Law — Grid-Size Scaling</h1>
+  <div class="subtitle">Session 126 (2026-12-01) · queued-topic #306 · Does fill ∝ n<sup>α</sup> × decay<sup>β</sup> hold across grid sizes?</div>
+  <div class="loading" id="loading">Loading data…</div>
+  <div id="content" style="display:none;">
+
+    <div class="key-finding" id="finding"></div>
+
+    <h2>Power Law Fits by Grid Size</h2>
+    <table id="fits-table"></table>
+
+    <h2>Fill vs n (log-log, by decay)</h2>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#f0883e"></span> 80×80</span>
+      <span><span class="legend-dot" style="background:#58a6ff"></span> 160×160</span>
+      <span><span class="legend-dot" style="background:#56d364"></span> 320×320</span>
+    </div>
+    <canvas id="chart1" width="900" height="450"></canvas>
+
+    <h2>Cross-Grid Prediction Error (160×160 formula → other grids)</h2>
+    <table id="cross-table"></table>
+
+    <h2>All Data Points</h2>
+    <table id="data-table"></table>
+
+    <div class="subtitle" style="margin-top: 20px;">
+      Determinism: <span id="det"></span> · Total elapsed: <span id="elapsed"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = { '80x80': '#f0883e', '160x160': '#58a6ff', '320x320': '#56d364' };
+
+async function loadData() {
+  const resp = await fetch('output/fill_equilibrium_grids_viz.json');
+  return resp.json();
+}
+
+function drawLogLog(ctx, data, w, h) {
+  const pad = { l: 60, r: 20, t: 20, b: 50 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+
+  // Collect all (n, fill) points
+  let allPts = [];
+  for (const [label, g] of Object.entries(data.grids)) {
+    for (const dp of g.data) {
+      allPts.push({ n: dp.n, fill: dp.fill_pct, grid: label, decay: dp.decay });
+    }
+  }
+  const minN = 50, maxN = 20000;
+  const minFill = 0.5, maxFill = 100;
+
+  const xScale = n => pad.l + (Math.log10(n) - Math.log10(minN)) / (Math.log10(maxN) - Math.log10(minN)) * pw;
+  const yScale = fill => pad.t + ph - (Math.log10(fill) - Math.log10(minFill)) / (Math.log10(maxFill) - Math.log10(minFill)) * ph;
+
+  // Grid
+  ctx.strokeStyle = '#21262d';
+  ctx.lineWidth = 1;
+  for (let n = 100; n <= maxN; n *= 10) {
+    const x = xScale(n);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#484f5'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#8b949e';
+    ctx.fillText('n=' + n, x, pad.t + ph + 16);
+  }
+  for (let f = 1; f <= maxFill; f *= 10) {
+    const y = yScale(f);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(f + '%', pad.l - 6, y + 3);
+  }
+
+  // Axis labels
+  ctx.fillStyle = '#c9d1d9'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('n (termite count)', pad.l + pw/2, h - 8);
+  ctx.save();
+  ctx.translate(16, pad.t + ph/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('fill %', 0, 0);
+  ctx.restore();
+
+  // Plot points, colored by grid, separated by decay as shape
+  const decayShapes = {};
+  const decays = [...new Set(allPts.map(p => p.decay))].sort((a,b) => a-b);
+  for (const dp of allPts) {
+    const x = xScale(dp.n), y = yScale(dp.fill);
+    ctx.fillStyle = COLORS[dp.grid];
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Draw power law fits (thin lines at decay=0.004)
+  for (const [label, g] of Object.entries(data.grids)) {
+    const fit = g.fit;
+    if (!fit.alpha) continue;
+    const C = fit.C, a = fit.alpha, b = fit.beta;
+    const refDecay = 0.004;
+    ctx.strokeStyle = COLORS[label];
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    let first = true;
+    for (let n = minN; n <= maxN; n *= 1.05) {
+      const fill = C * Math.pow(n, a) * Math.pow(refDecay, b);
+      if (fill < minFill || fill > maxFill) {
+        if (!first) ctx.stroke();
+        first = true;
+        continue;
+      }
+      const x = xScale(n), y = yScale(fill);
+      if (first) { ctx.moveTo(x, y); first = false; }
+      else ctx.lineTo(x, y);
+    }
+    if (!first) ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Legend for decay values
+  ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Dashed lines: power-law fit at decay=0.004', pad.l + pw - 200, pad.t + 12);
+}
+
+function populateTables(data) {
+  // Fits table
+  const ft = document.getElementById('fits-table');
+  ft.innerHTML = `<tr><th>Grid</th><th>α (n-exp)</th><th>β (decay-exp)</th><th>C</th><th>R²</th><th>n_pts</th></tr>`;
+  for (const [label, g] of Object.entries(data.grids)) {
+    const f = g.fit;
+    const cls = label.replace('×','').replace('×','');
+    ft.innerHTML += `<tr><td class="${label.replace('×','x')}">${label}</td>
+      <td>${f.alpha ? f.alpha.toFixed(4) : '—'}</td>
+      <td>${f.beta ? f.beta.toFixed(4) : '—'}</td>
+      <td>${f.C ? f.C.toFixed(4) : '—'}</td>
+      <td>${f.r2 ? f.r2.toFixed(4) : '—'}</td>
+      <td>${f.n_points}</td></tr>`;
+  }
+
+  // Cross-grid table
+  const ct = document.getElementById('cross-table');
+  ct.innerHTML = `<tr><th>Grid</th><th>n</th><th>decay</th><th>actual</th><th>160×160 pred</th><th>err</th></tr>`;
+  for (const [label, errs] of Object.entries(data.cross_grid.errors)) {
+    for (const e of errs) {
+      const errClass = e.err < 0 ? 'err-neg' : 'err-pos';
+      ct.innerHTML += `<tr><td>${label}</td><td>${e.n}</td><td>${e.decay.toFixed(4)}</td>
+        <td>${e.actual.toFixed(2)}%</td><td>${e.pred.toFixed(2)}%</td>
+        <td class="${errClass}">${e.err > 0 ? '+' : ''}${e.err.toFixed(2)}</td></tr>`;
+    }
+  }
+
+  // Data table
+  const dt = document.getElementById('data-table');
+  dt.innerHTML = `<tr><th>Grid</th><th>n</th><th>decay</th><th>fill %</th></tr>`;
+  for (const [label, g] of Object.entries(data.grids)) {
+    for (const dp of g.data) {
+      dt.innerHTML += `<tr><td>${label}</td><td>${dp.n}</td><td>${dp.decay.toFixed(4)}</td><td>${dp.fill_pct.toFixed(2)}</td></tr>`;
+    }
+  }
+
+  // Finding
+  const g80 = data.grids['80x80'].fit, g160 = data.grids['160x160'].fit, g320 = data.grids['320x320'].fit;
+  document.getElementById('finding').innerHTML = `
+    <strong>The fill power law is NOT universal — its exponents depend on grid size.</strong><br>
+    80×80: α=${g80.alpha.toFixed(3)} (superlinear, fill&lt;50% to avoid saturation)<br>
+    160×160: α=${g160.alpha.toFixed(3)} (sublinear, the established formula)<br>
+    320×320: α=${g320.alpha.toFixed(3)} (moderately sublinear)<br>
+    The 160×160 formula predicts fill at 80×80 with mean |err|=${data.cross_grid.mean_err_80}% and at 320×320 with mean |err|=${data.cross_grid.mean_err_320}%.
+    The absolute-spatial-scale principle is confirmed: the focal bias (1-cell step) makes the fill scaling grid-size-dependent.`;
+
+  // Determinism
+  document.getElementById('det').textContent = data.determinism.deterministic ? '✓ verified' : '✗ FAILED';
+}
+
+loadData().then(data => {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+  populateTables(data);
+  const canvas = document.getElementById('chart1');
+  const ctx = canvas.getContext('2d');
+  drawLogLog(ctx, data, canvas.width, canvas.height);
+}).catch(err => {
+  document.getElementById('loading').textContent = 'Error loading data: ' + err;
+});
+</script>
+</body>
+</html>
