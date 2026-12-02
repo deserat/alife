@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bias Modulation Sweep — Session 127</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --text: #c9d1d9;
+    --accent: #58a6ff;
+    --accent2: #f0883e;
+    --accent3: #56d364;
+    --accent4: #d2a8ff;
+    --border: #30363d;
+    --card: #161b22;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 { color: var(--accent); font-size: 1.5em; margin-bottom: 8px; }
+  h2 { color: var(--accent); font-size: 1.2em; margin: 24px 0 12px 0; }
+  .subtitle { color: #8b949e; margin-bottom: 20px; font-size: 0.9em; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .stat-label { color: #8b949e; font-size: 0.8em; text-transform: uppercase; }
+  .stat-value { color: var(--accent); font-size: 1.4em; font-weight: bold; }
+  .stat-detail { color: #8b949e; font-size: 0.85em; margin-top: 4px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85em;
+  }
+  th, td {
+    text-align: right;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--accent); font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  .highlight { color: var(--accent2); font-weight: bold; }
+  .pos { color: var(--accent3); }
+  .neg { color: var(--accent2); }
+  canvas {
+    display: block;
+    margin: 12px auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .legend {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 8px 0;
+    font-size: 0.85em;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+  .finding {
+    background: var(--card);
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    margin: 12px 0;
+    border-radius: 0 6px 6px 0;
+  }
+  .finding strong { color: var(--accent); }
+  code {
+    background: #1c2128;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.9em;
+    color: var(--accent4);
+  }
+</style>
+</head>
+<body>
+<h1>Bias Modulation Sweep — Session 127</h1>
+<div class="subtitle">
+  Queued-topic #307 · Can the fill power law predict the focal bias's fill modulation? ·
+  160×160 grid · No boundary (hetero, g=0) · 48 new runs + existing data
+</div>
+
+<div class="stat-grid" id="stats"></div>
+
+<div class="finding">
+  <strong>77th mechanism — the bias modulation is NOT separable from n and decay.</strong>
+  The ratio fill(bias)/fill(0.3) correlates almost perfectly with fill_03
+  (R²≈0.986). The focal bias reduces fill more effectively at high fill
+  (high n, low decay) and less effectively at low fill. The fill at any bias
+  is a quadratic function of the fill at bias=0.3 — not a separable power-law factor.
+</div>
+
+<h2>Separability Test: fill(bias) / fill(0.3)</h2>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>bias=0.5</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>bias=0.7</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--accent3)"></div>bias=0.9</div>
+</div>
+<canvas id="ratioChart" width="800" height="400"></canvas>
+
+<h2>Three-Parameter Power Law: fill = C × n<sup>α</sup> × decay<sup>β</sup> × bias<sup>γ</sup></h2>
+<div class="card">
+  <div id="formula"></div>
+  <table id="perBiasTable"></table>
+</div>
+
+<h2>Predictions vs Actuals (all 42 data points)</h2>
+<canvas id="predChart" width="800" height="400"></canvas>
+
+<h2>Ratio vs Fill₀.₃ — Linear Fit</h2>
+<div class="card">
+  <p>The ratio fill(bias)/fill(0.3) is a near-perfect linear function of fill_03:</p>
+  <table id="linearFitTable"></table>
+</div>
+
+<script>
+const DATA_URL = 'output/bias_modulation_sweep.json';
+
+fetch(DATA_URL)
+  .then(r => r.json())
+  .then(d => {
+    // Stats
+    const sep = d.separability;
+    const fit = d.three_param_fit;
+    const det = d.determinism;
+
+    const statsEl = document.getElementById('stats');
+    statsEl.innerHTML = `
+      <div class="stat">
+        <div class="stat-label">Separable</div>
+        <div class="stat-value" style="color:${sep.is_separable ? 'var(--accent3)' : 'var(--accent2)'}">${sep.is_separable ? 'YES' : 'NO'}</div>
+        <div class="stat-detail">CV threshold 5%</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">3-param R²</div>
+        <div class="stat-value">${fit.r2.toFixed(4)}</div>
+        <div class="stat-detail">${fit.n_points} data points</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">LOOCV mean |err|</div>
+        <div class="stat-value">${fit.loocv_mean_abs_error}%</div>
+        <div class="stat-detail">max ${fit.loocv_max_abs_error}%</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Determinism</div>
+        <div class="stat-value" style="color:${det.deterministic ? 'var(--accent3)' : 'var(--accent2)'}">${det.deterministic ? 'PASS' : 'FAIL'}</div>
+        <div class="stat-detail">${det.run1_cells} = ${det.run2_cells} cells</div>
+      </div>
+    `;
+
+    // Formula
+    document.getElementById('formula').innerHTML =
+      `<p><code>${fit.formula}</code></p><p style="color:#8b949e;font-size:0.85em">R²=${fit.r2} · LOOCV mean |err|=${fit.loocv_mean_abs_error}%</p>`;
+
+    // Per-bias table
+    const pbTable = document.getElementById('perBiasTable');
+    let pbHTML = '<tr><th>Bias</th><th>N pts</th><th>R²</th><th>Mean |err|</th></tr>';
+    for (const [bk, bv] of Object.entries(fit.per_bias_r2 || {})) {
+      pbHTML += `<tr><td>${bk}</td><td>${bv.n_points}</td><td>${bv.r2}</td><td>${bv.mean_abs_err}%</td></tr>`;
+    }
+    pbTable.innerHTML = pbHTML;
+
+    // Ratio chart: fill_03 vs ratio
+    drawRatioChart(sep);
+
+    // Prediction chart: actual vs predicted
+    drawPredChart(fit);
+
+    // Linear fit table
+    drawLinearFit(sep);
+  })
+  .catch(err => {
+    document.body.innerHTML += `<p style="color:var(--accent2)">Error loading data: ${err}</p>`;
+  });
+
+function drawRatioChart(sep) {
+  const canvas = document.getElementById('ratioChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = {l: 60, r: 20, t: 20, b: 50};
+
+  // Collect all points
+  const all = [];
+  const colors = {'0.5': '#58a6ff', '0.7': '#f0883e', '0.9': '#56d364'};
+  for (const [bias, s] of Object.entries(sep.summary)) {
+    for (const r of s.ratios) {
+      all.push({x: r.fill_03, y: r.ratio, color: colors[bias] || '#888', bias: bias});
+    }
+  }
+
+  const xMin = Math.min(...all.map(p=>p.x)) - 2;
+  const xMax = Math.max(...all.map(p=>p.x)) + 2;
+  const yMin = Math.min(...all.map(p=>p.y)) - 0.02;
+  const yMax = Math.max(...all.map(p=>p.y)) + 0.02;
+
+  const xScale = x => pad.l + (x - xMin) / (xMax - xMin) * (W - pad.l - pad.r);
+  const yScale = y => H - pad.b - (y - yMin) / (yMax - yMin) * (H - pad.t - pad.b);
+
+  // Axes
+  ctx.strokeStyle = '#30363d';
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '11px sans-serif';
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, H - pad.b);
+  ctx.lineTo(W - pad.r, H - pad.b);
+  ctx.stroke();
+
+  // Y axis labels
+  for (let i = 0; i <= 5; i++) {
+    const y = yMin + (yMax - yMin) * i / 5;
+    ctx.fillText(y.toFixed(2), 10, yScale(y) + 3);
+    ctx.beginPath();
+    ctx.moveTo(pad.l - 4, yScale(y));
+    ctx.lineTo(pad.l, yScale(y));
+    ctx.strokeStyle = '#30363d';
+    ctx.stroke();
+  }
+
+  // X axis labels
+  for (let i = 0; i <= 5; i++) {
+    const x = xMin + (xMax - xMin) * i / 5;
+    ctx.fillText(x.toFixed(0), xScale(x) - 8, H - pad.b + 16);
+    ctx.beginPath();
+    ctx.moveTo(xScale(x), H - pad.b);
+    ctx.lineTo(xScale(x), H - pad.b + 4);
+    ctx.strokeStyle = '#30363d';
+    ctx.stroke();
+  }
+
+  ctx.fillText('fill (bias=0.3) %', W/2 - 50, H - 10);
+  ctx.save();
+  ctx.translate(18, H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('ratio fill(bias) / fill(0.3)', -60, 0);
+  ctx.restore();
+
+  // Points
+  for (const p of all) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(xScale(p.x), yScale(p.y), 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Linear fit lines for bias=0.5 and 0.7
+  const fits = {};
+  for (const bias of ['0.5', '0.7']) {
+    const s = sep.summary[bias];
+    if (!s || s.n_points < 3) continue;
+    const xs = s.ratios.map(r => r.fill_03);
+    const ys = s.ratios.map(r => r.ratio);
+    const n = xs.length;
+    const mx = xs.reduce((a,b)=>a+b,0)/n;
+    const my = ys.reduce((a,b)=>a+b,0)/n;
+    const num = xs.reduce((a,_,i)=>a + (xs[i]-mx)*(ys[i]-my), 0);
+    const den = xs.reduce((a,_,i)=>a + (xs[i]-mx)**2, 0);
+    const slope = num/den;
+    const intercept = my - slope*mx;
+    fits[bias] = {slope, intercept};
+
+    ctx.strokeStyle = colors[bias];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(xScale(xMin), yScale(slope * xMin + intercept));
+    ctx.lineTo(xScale(xMax), yScale(slope * xMax + intercept));
+    ctx.stroke();
+  }
+
+  // Legend text
+  ctx.font = '10px sans-serif';
+  let yOff = 30;
+  for (const [bias, f] of Object.entries(fits)) {
+    ctx.fillStyle = colors[bias];
+    ctx.fillText(`bias=${bias}: ratio = ${f.slope.toFixed(5)}·fill + ${f.intercept.toFixed(3)}`, W - 260, yOff);
+    yOff += 14;
+  }
+}
+
+function drawPredChart(fit) {
+  const canvas = document.getElementById('predChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = {l: 60, r: 20, t: 20, b: 50};
+
+  const preds = fit.predictions || [];
+  const colors = {'0.3': '#58a6ff', '0.5': '#f0883e', '0.7': '#56d364', '0.9': '#d2a8ff'};
+  const all = preds.map(p => ({x: p.actual, y: p.predicted, color: colors[p.bias] || '#888', n: p.n, decay: p.decay, bias: p.bias}));
+
+  const maxVal = Math.max(...all.map(p=>Math.max(p.x, p.y))) + 2;
+
+  const xScale = x => pad.l + x / maxVal * (W - pad.l - pad.r);
+  const yScale = y => H - pad.b - y / maxVal * (H - pad.t - pad.b);
+
+  // Axes
+  ctx.strokeStyle = '#30363d';
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '11px sans-serif';
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, H - pad.b);
+  ctx.lineTo(W - pad.r, H - pad.b);
+  ctx.stroke();
+
+  // Diagonal
+  ctx.strokeStyle = '#30363d';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(xScale(0), yScale(0));
+  ctx.lineTo(xScale(maxVal), yScale(maxVal));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Labels
+  for (let i = 0; i <= 5; i++) {
+    const v = maxVal * i / 5;
+    ctx.fillText(v.toFixed(0), xScale(v) - 8, H - pad.b + 16);
+    ctx.fillText(v.toFixed(0), 10, yScale(v) + 3);
+  }
+  ctx.fillText('actual fill %', W/2 - 40, H - 10);
+  ctx.save();
+  ctx.translate(18, H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('predicted fill %', -60, 0);
+  ctx.restore();
+
+  // Legend
+  ctx.font = '10px sans-serif';
+  const biases = [...new Set(all.map(p=>p.bias))].sort();
+  biases.forEach((b, i) => {
+    ctx.fillStyle = colors[b];
+    ctx.fillRect(W - 100, 25 + i*14, 10, 10);
+    ctx.fillText(`bias=${b}`, W - 85, 33 + i*14);
+  });
+
+  // Points
+  for (const p of all) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(xScale(p.x), yScale(p.y), 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawLinearFit(sep) {
+  const el = document.getElementById('linearFitTable');
+  let html = '<tr><th>Bias</th><th>Linear fit</th><th>R²</th><th>Corr</th></tr>';
+
+  const colors = {'0.5': 'var(--accent)', '0.7': 'var(--accent2)', '0.9': 'var(--accent3)'};
+  // Compute fits client-side from the ratios
+  for (const bias of ['0.5', '0.7']) {
+    const s = sep.summary[bias];
+    if (!s || s.n_points < 3) continue;
+    const xs = s.ratios.map(r => r.fill_03);
+    const ys = s.ratios.map(r => r.ratio);
+    const n = xs.length;
+    const mx = xs.reduce((a,b)=>a+b,0)/n;
+    const my = ys.reduce((a,b)=>a+b,0)/n;
+    const num = xs.reduce((a,_,i)=>a + (xs[i]-mx)*(ys[i]-my), 0);
+    const den = xs.reduce((a,_,i)=>a + (xs[i]-mx)**2, 0);
+    const slope = num/den;
+    const intercept = my - slope*mx;
+    const preds = xs.map(x => slope*x + intercept);
+    const ssRes = preds.reduce((a,p,i)=>a+(ys[i]-p)**2, 0);
+    const ssTot = ys.reduce((a,y)=>a+(y-my)**2, 0);
+    const r2 = 1 - ssRes/ssTot;
+    const corr = num / Math.sqrt(den * ys.reduce((a,_,i)=>a+(ys[i]-my)**2, 0));
+
+    html += `<tr><td style="color:${colors[bias]}">bias=${bias}</td><td><code>${slope.toFixed(5)}·fill + ${intercept.toFixed(3)}</code></td><td class="highlight">${r2.toFixed(4)}</td><td>${corr.toFixed(4)}</td></tr>`;
+  }
+  el.innerHTML = html;
+}
+</script>
+</body>
+</html>

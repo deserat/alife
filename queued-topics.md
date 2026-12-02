@@ -3716,12 +3716,18 @@ to compare.
      `fill_equilibrium_grids.py`, `output/fill_equilibrium_grids.json`,
      `fill_equilibrium_grids_viz.html`.
 
-307. **Can the power law predict the focal bias's fill modulation?** — The
-     fill ∝ n^0.28 / √decay was measured at focal bias=0.3. Session 120 found
-     the fill also depends on bias (fill ∝ 1/(1+bias), approximately). Can the
-     power law be extended to fill = C × n^α × decay^β × f(bias) where f(bias)
-     is the bias modulation? Test: run the fill equilibrium sweep at multiple
-     bias values (0.3, 0.5, 0.7) and fit the three-parameter formula.
+307. **Can the power law predict the focal bias's fill modulation?** — DONE
+     (Session 127).
+     The bias modulation is NOT separable from n and decay. The ratio
+     fill(bias)/fill(0.3) is a near-perfect linear function of fill_03
+     (R²=0.986 for bias=0.5, R²=0.985 for bias=0.7). The bias reduces fill
+     more effectively at high fill (high n, low decay) and less at low fill.
+     The three-parameter power law fill = 0.289 × n^0.227 × decay^-0.451 ×
+     bias^-0.390 captures the average (R²=0.864) but systematically degrades
+     at higher bias (per-bias R²: 0.88→0.56→0.37→-210). The 77th mechanism:
+     the fill power law needs an (fill × bias) interaction term, not a
+     separable bias factor. See `bias_modulation_sweep.py`,
+     `output/bias_modulation_sweep.json`, `bias_modulation_viz.html`.
 
 ## From Session 123 (2026-11-28)
 
@@ -3786,3 +3792,38 @@ to compare.
      distribution be measured at each (n, decay) and used to predict the
      deposit rate? This would be a first-principles derivation that replaces
      the phenomenological power law.
+
+## From Session 127 (2026-12-02)
+
+313. **Can the linear ratio-fill model replace the power law?** — The 77th
+     mechanism found the ratio fill(bias)/fill(0.3) is a near-perfect linear
+     function of fill_03 (R²≈0.986). This means fill(bias) ≈ fill_03 ×
+     (a_b × fill_03 + b_b) — a quadratic in fill_03. The slope a_b and
+     intercept b_b depend on bias (a_0.5=-0.00507, a_0.7=-0.00634;
+     b_0.5=0.991, b_0.7=0.947). Can a_b and b_b be modeled as functions
+     of bias? If a_b ∝ bias and b_b → 1 as bias → 0.3, the full model is
+     fill(bias) = fill_03 × [1 + k×(bias - 0.3) × (fill_03 - 100)/100].
+     Test: fit a_b and b_b at more bias values (0.4, 0.6, 0.8) and check
+     the functional forms. Cheap: 6 new combos × 2 n × 3 decay × 4 seeds.
+
+314. **Can the (fill × bias) interaction term be added to the power law?**
+     — The 77th mechanism says the fill power law needs a cross-term, not
+     a separable factor. The simplest cross-term: fill = C × n^α × decay^β
+     × bias^γ × (1 + δ × fill/n) — where the last term captures the
+     fill-dependent bias interaction. Or: replace bias^γ with
+     exp(γ × log(bias) × log(fill)) — a log-log interaction. Test: fit
+     the interaction model to the existing data and check if R² improves
+     over the separable model (R²=0.864). Cheap: re-fit existing data.
+
+315. **Is the 77th mechanism a universal property of exogenous signals?**
+     — The focal bias is an exogenous signal whose effect depends on the
+     system state (fill). This is the Heisenberg trade-off (Session 40):
+     the signal can't be simultaneously exogenous (independent of system
+     state) and state-dependent. But here the signal IS exogenous (the
+     home center is fixed) — only its EFFECT is state-dependent. Is this
+     because the effect acts through the curvature channel, which IS
+     state-dependent (it routes on the existing structure)? Test: does
+     the 77th mechanism disappear without the curvature channel (focal
+     bias only, no curvature)? If the ratio is constant without curvature,
+     the 77th is a curvature-channel interaction. If it persists, it's a
+     property of the focal bias itself.
