@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 128 — Cross-term Model + No-Curvature Separability</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --fg: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #f0883e;
+    --accent3: #56d364;
+    --accent4: #f85149;
+    --border: #30363d;
+    --card: #161b22;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+    padding: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+  h1 { font-size: 1.5em; margin-bottom: 4px; }
+  h2 { font-size: 1.2em; margin-top: 24px; margin-bottom: 8px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  h3 { font-size: 1em; margin-top: 16px; margin-bottom: 4px; color: var(--muted); }
+  .subtitle { color: var(--muted); font-size: 0.9em; margin-bottom: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .stat { display: inline-block; margin-right: 20px; }
+  .stat-label { color: var(--muted); font-size: 0.8em; }
+  .stat-val { font-size: 1.1em; font-weight: bold; }
+  .stat-val.green { color: var(--accent3); }
+  .stat-val.orange { color: var(--accent2); }
+  .stat-val.red { color: var(--accent4); }
+  .stat-val.blue { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.85em; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: normal; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  canvas { display: block; max-width: 100%; }
+  .finding { color: var(--accent3); font-weight: bold; }
+  .warn { color: var(--accent2); }
+  .neg { color: var(--accent4); }
+  .pos { color: var(--accent3); }
+  code { background: var(--bg); padding: 2px 5px; border-radius: 3px; font-size: 0.9em; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; padding: 8px 0; }
+  .bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 2px; position: relative; }
+  .bar-label { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 0.7em; color: var(--muted); white-space: nowrap; }
+  .bar-val { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 0.7em; color: var(--fg); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<h1>Session 128 — Cross-term Model & No-Curvature Separability</h1>
+<p class="subtitle">Queued-topics #314 (can a cross-term replace the power law?) and #315 (is the 77th mechanism curvature-specific?)</p>
+
+<div class="card">
+  <h2>Part A — Cross-term Model (#314)</h2>
+  <p>The 77th mechanism (Session 127): the ratio fill(bias)/fill(0.3) is a near-perfect linear function of fill_03 (R²≈0.986).
+     Can a_b and b_b (the slope and intercept) be modeled as simple functions of bias to build a cross-term model?</p>
+
+  <h3>Per-bias linear ratio fits: ratio = a_b × fill_03 + b_b</h3>
+  <table>
+    <tr><th>bias</th><th class="num">a_b (slope)</th><th class="num">b_b (intercept)</th><th class="num">R²</th><th class="num">n pts</th></tr>
+    <tr><td>0.5</td><td class="num">-0.00507</td><td class="num">0.991</td><td class="num">0.986</td><td class="num">8</td></tr>
+    <tr><td>0.7</td><td class="num">-0.00634</td><td class="num">0.947</td><td class="num">0.985</td><td class="num">8</td></tr>
+    <tr><td>0.9</td><td class="num">-0.01027</td><td class="num">1.058</td><td class="num">0.993</td><td class="num">3</td></tr>
+  </table>
+
+  <h3>k_a = a_b/(bias-0.3) and k_b = (b_b-1)/(bias-0.3)</h3>
+  <table>
+    <tr><th>bias</th><th class="num">k_a</th><th class="num">k_b</th></tr>
+    <tr><td>0.5</td><td class="num neg">-0.02536</td><td class="num neg">-0.04663</td></tr>
+    <tr><td>0.7</td><td class="num neg">-0.01584</td><td class="num neg">-0.13298</td></tr>
+    <tr><td>0.9</td><td class="num neg">-0.01712</td><td class="num pos">+0.09657</td></tr>
+  </table>
+  <p style="margin-top:8px;">
+    <span class="stat"><span class="stat-label">k_a CV:</span> <span class="stat-val red">21.7%</span></span>
+    <span class="stat"><span class="stat-label">k_b CV:</span> <span class="stat-val red">342%</span></span>
+  </p>
+  <p style="margin-top:8px; color: var(--muted); font-size: 0.85em;">
+    Neither k_a nor k_b is constant — a_b and b_b are NOT simple functions of bias.
+    k_b even changes sign (bias=0.9 → +0.097 vs bias=0.5/0.7 → negative).
+  </p>
+
+  <h3>Model R² comparison</h3>
+  <div class="bar-chart" id="r2chart"></div>
+  <table style="margin-top: 24px;">
+    <tr><th>Model</th><th class="num">R²</th><th class="num">MAE</th></tr>
+    <tr><td>3-param power law (separable bias^γ)</td><td class="num green">0.864</td><td class="num">3.3%</td></tr>
+    <tr><td>Cross-term quadratic in d</td><td class="num orange">0.777</td><td class="num">1.7%</td></tr>
+    <tr><td>Cross-term linear in d</td><td class="num red">0.392</td><td class="num">2.6%</td></tr>
+  </table>
+  <p class="warn" style="margin-top: 8px;">
+    <strong>78th mechanism:</strong> The 77th's non-separability is real but not low-order-capturable.
+    The cross-term (R²=0.39–0.78) is worse than the separable power law (R²=0.86).
+  </p>
+</div>
+
+<div class="card">
+  <h2>Part B — No-Curvature Separability (#315)</h2>
+  <p>Disable the curvature channel entirely (curve_follow=0, deposit_prob_gain=0, excavate_prob_gain=0).
+     Is the 77th mechanism (non-constant ratio) caused by the curvature channel, or by the focal bias itself?</p>
+
+  <h3>Fill without curvature (5× lower)</h3>
+  <table>
+    <tr><th>(n, decay)</th><th>bias=0.3</th><th>bias=0.5</th><th class="num">ratio</th></tr>
+    <tr><td>(1000, 0.002)</td><td>7.15%</td><td>7.30%</td><td class="num pos">1.02</td></tr>
+    <tr><td>(1000, 0.008)</td><td>0.83%</td><td>0.99%</td><td class="num pos">1.19</td></tr>
+    <tr><td>(2500, 0.002)</td><td>15.57%</td><td>13.71%</td><td class="num neg">0.88</td></tr>
+  </table>
+
+  <h3>Fill with curvature (from Session 127 data)</h3>
+  <table>
+    <tr><th>(n, decay)</th><th>bias=0.3</th><th>bias=0.5</th><th class="num">ratio</th></tr>
+    <tr><td>(1000, 0.002)</td><td>36.38%</td><td>29.64%</td><td class="num neg">0.81</td></tr>
+    <tr><td>(1000, 0.008)</td><td>21.76%</td><td>19.08%</td><td class="num neg">0.88</td></tr>
+    <tr><td>(2500, 0.002)</td><td>42.63%</td><td>32.83%</td><td class="num neg">0.77</td></tr>
+  </table>
+
+  <h3>CV comparison</h3>
+  <div class="bar-chart" id="cvchart"></div>
+  <table style="margin-top: 24px;">
+    <tr><th>Condition</th><th class="num">Mean ratio</th><th class="num">CV</th><th>Separable?</th></tr>
+    <tr><td>With curvature</td><td class="num">0.821</td><td class="num orange">5.3%</td><td style="color:var(--accent2)">No (barely)</td></tr>
+    <tr><td>Without curvature</td><td class="num">1.031</td><td class="num red">12.4%</td><td style="color:var(--accent4)">No</td></tr>
+  </table>
+
+  <p class="finding" style="margin-top: 12px;">
+    79th mechanism: The 77th is NOT curvature-specific — it PERSISTS without curvature (and is STRONGER: CV 12.4% vs 5.3%).
+    The direction REVERSES: without curvature, bias=0.5 INCREASES fill at low n (ratio > 1); with curvature, bias=0.5 always DECREASES fill (ratio < 1).
+  </p>
+  <p style="margin-top: 8px; color: var(--muted);">
+    The curvature channel REGULARIZES the bias modulation: it converts the focal bias's raw, state-dependent,
+    sign-changing concentration effect into a smooth, unidirectional fill reduction.
+    Without curvature: concentration wins at low n (ratio > 1), confinement wins at high n (ratio < 1).
+    With curvature: surface area always decreases with stronger bias (ratio always < 1).
+  </p>
+</div>
+
+<div class="card">
+  <h2>Determinism</h2>
+  <p>
+    <span class="stat"><span class="stat-label">Run 1:</span> <span class="stat-val">1827 cells</span></span>
+    <span class="stat"><span class="stat-label">Run 2:</span> <span class="stat-val">1827 cells</span></span>
+    <span class="stat"><span class="stat-label">Deterministic:</span> <span class="stat-val green">True</span></span>
+  </p>
+</div>
+
+<div class="card">
+  <h2>Summary</h2>
+  <p>
+    <strong>#314:</strong> The cross-term model does NOT improve on the separable power law (R²=0.39–0.78 vs 0.86).
+    The 78th mechanism: the 77th's non-separability is real but not low-order-capturable.<br><br>
+    <strong>#315:</strong> The 77th mechanism PERSISTS without curvature (CV 12.4% vs 5.3%) and REVERSES DIRECTION.
+    The 79th mechanism: the curvature channel regularizes the bias modulation — it converts the focal bias's
+    raw, state-dependent, sign-changing concentration into a smooth, unidirectional fill reduction.
+    The 77th is a property of the focal bias; the curvature channel modulates but does not cause it.
+  </p>
+</div>
+
+<script>
+// R² comparison bar chart
+(function() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 800;
+  canvas.height = 160;
+  document.getElementById('r2chart').appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const data = [
+    {label: 'Separable power law', val: 0.864, color: '#56d364'},
+    {label: 'Cross-term (quadratic)', val: 0.777, color: '#f0883e'},
+    {label: 'Cross-term (linear)', val: 0.392, color: '#f85149'},
+  ];
+  const maxVal = 1.0;
+  const barW = 200;
+  const gap = 40;
+  const x0 = 40;
+  data.forEach((d, i) => {
+    const x = x0 + i * (barW + gap);
+    const h = (d.val / maxVal) * 120;
+    const y = 140 - h;
+    ctx.fillStyle = d.color;
+    ctx.fillRect(x, y, barW, h);
+    ctx.fillStyle = '#c9d1d9';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('R²=' + d.val.toFixed(3), x + barW/2, y - 6);
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(d.label, x + barW/2, 155);
+  });
+})();
+
+// CV comparison bar chart
+(function() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 800;
+  canvas.height = 160;
+  document.getElementById('cvchart').appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const data = [
+    {label: 'With curvature', val: 5.33, color: '#f0883e'},
+    {label: 'Without curvature', val: 12.38, color: '#f85149'},
+  ];
+  const maxVal = 15;
+  const barW = 250;
+  const gap = 60;
+  const x0 = 40;
+  data.forEach((d, i) => {
+    const x = x0 + i * (barW + gap);
+    const h = (d.val / maxVal) * 120;
+    const y = 140 - h;
+    ctx.fillStyle = d.color;
+    ctx.fillRect(x, y, barW, h);
+    ctx.fillStyle = '#c9d1d9';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('CV=' + d.val.toFixed(1) + '%', x + barW/2, y - 6);
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(d.label, x + barW/2, 155);
+    // 5% threshold line
+    if (i === 0) {
+      ctx.strokeStyle = '#56d364';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x0, 140 - (5/maxVal)*120);
+      ctx.lineTo(x0 + (barW + gap) * 2, 140 - (5/maxVal)*120);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#56d364';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('5% threshold', x0 + 4, 140 - (5/maxVal)*120 - 4);
+    }
+  });
+})();
+</script>
+
+</body>
+</html>

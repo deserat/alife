@@ -3807,17 +3807,16 @@ to compare.
      the functional forms. Cheap: 6 new combos × 2 n × 3 decay × 4 seeds.
 
 314. **Can the (fill × bias) interaction term be added to the power law?**
-     — The 77th mechanism says the fill power law needs a cross-term, not
-     a separable factor. The simplest cross-term: fill = C × n^α × decay^β
-     × bias^γ × (1 + δ × fill/n) — where the last term captures the
-     fill-dependent bias interaction. Or: replace bias^γ with
-     exp(γ × log(bias) × log(fill)) — a log-log interaction. Test: fit
-     the interaction model to the existing data and check if R² improves
-     over the separable model (R²=0.864). Cheap: re-fit existing data.
+     — DONE (Session 128). The cross-term model does NOT improve on the
+     separable power law. Linear cross-term R²=0.39, quadratic R²=0.78,
+     both worse than separable R²=0.86. The a_b and b_b coefficients are
+     not simple functions of bias (k_a CV=21.7%, k_b CV=342%). The 78th
+     mechanism: the 77th's non-separability is real but not low-order-
+     capturable. See `interaction_and_nocurve.py`.
 
 315. **Is the 77th mechanism a universal property of exogenous signals?**
-     — The focal bias is an exogenous signal whose effect depends on the
-     system state (fill). This is the Heisenberg trade-off (Session 40):
+     — The focal bias is an exogenous signal whose effect depends on the system state
+     (fill). This is the Heisenberg trade-off (Session 40):
      the signal can't be simultaneously exogenous (independent of system
      state) and state-dependent. But here the signal IS exogenous (the
      home center is fixed) — only its EFFECT is state-dependent. Is this
@@ -3827,3 +3826,58 @@ to compare.
      bias only, no curvature)? If the ratio is constant without curvature,
      the 77th is a curvature-channel interaction. If it persists, it's a
      property of the focal bias itself.
+     **DONE (Session 128):** The 77th mechanism is NOT curvature-specific —
+     it PERSISTS without curvature and is STRONGER (CV 12.4% without vs 5.3%
+     with curvature). The direction REVERSES without curvature: bias=0.5
+     INCREASES fill at low n (ratio > 1) but DECREASES at high n (ratio < 1).
+     With curvature, bias always DECREASES fill (ratio always < 1). The 79th
+     mechanism: the curvature channel regularizes the bias modulation — it
+     converts the focal bias's raw, state-dependent, sign-changing
+     concentration effect into a smooth, unidirectional fill reduction.
+     The 77th is a property of the focal bias itself (concentration vs
+     confinement balance), not the curvature channel. Cross-domain:
+     instructive (curvature) vs permissive (focal bias alone) signals in
+     developmental biology. See `interaction_and_nocurve.py`,
+     `output/interaction_nocurve.json`, `interaction_nocurve_viz.html`.
+
+     Also: the 78th mechanism (#314) — the 77th's non-separability is real
+     but not low-order-capturable. The cross-term model (R²=0.39 linear,
+     0.78 quadratic) is worse than the separable power law (R²=0.86). The
+     a_b and b_b coefficients are not simple functions of bias (k_a CV=21.7%,
+     k_b CV=342%). The bias=0.9 linear fit (3 points, all at decay=0.002) is
+     unreliable — b_0.9=1.058 > 1 is non-physical.
+
+## From Session 128 (2026-12-03)
+
+316. **Does the no-curvature sign reversal hold at more (n, decay) combos?**
+     — The 79th mechanism (ratio > 1 at low n, < 1 at high n, without
+     curvature) was measured at only 3 (n, decay) combos. More combos
+     (e.g., n=500, 1500, 2000 at decay=0.002 and 0.004) would confirm
+     the sign reversal is not a 3-point artifact. The concentration-
+     vs-confinement balance predicts the crossover at intermediate n
+     where ratio=1 — measuring it would map the balance frontier. Test:
+     4-6 new (n, decay) combos × 4 seeds × 2 biases = 32-48 runs.
+
+317. **Is the instructive/permissive signal distinction testable?** — The
+     79th mechanism connects the curvature channel to instructive signals
+     (actively route deposits to specific locations) and the focal bias
+     alone to permissive signals (change agent distribution, not deposit
+     location). In developmental biology, instructive signals specify
+     cell fate; permissive signals enable but don't specify. Can this
+     distinction be formalized in our system? Test: replace the curvature
+     channel with a different instructive signal (e.g., deposit only at
+     material > threshold, not at concavities) and check if it also
+     regularizes the bias modulation. If any instructive signal
+     regularizes, the 79th is about instruction, not curvature
+     specifically.
+
+318. **Can the no-curvature fill be modeled?** — Without curvature, the
+     fill is 5× lower (7% vs 36%) and follows a simpler deposit/decay
+     balance: fill ≈ f(agent_density × deposit_base / decay). The focal
+     bias's concentration effect (without the curvature channel's surface-
+     area routing) might be analytically tractable. If the no-curvature
+     fill follows a simple formula (e.g., fill ∝ n × bias^δ / decay), the
+     77th mechanism's non-separability can be derived from first
+     principles — the concentration vs confinement balance is the
+     mechanism. Test: fit the no-curvature fill at more (n, decay, bias)
+     combos and check if the formula captures the sign reversal.

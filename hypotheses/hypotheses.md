@@ -2,8 +2,8 @@
 title: "Hypotheses"
 topic: "testable hypotheses for the multi-scale ALife composition project"
 status: active
-date: "2026-12-02"
-session: 127
+date: "2026-12-03"
+session: 128
 count: 11
 active: [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11]
 logs: ["logs/H1/", "logs/H2/", "logs/H3/", "logs/H4/", "logs/H5/", "logs/H6/", "logs/H7/", "logs/H8/", "logs/H9/", "logs/H10/", "logs/H11/"]
@@ -70,7 +70,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 
 **For an emergent structure to persist as a new actor at a higher scale, it must be autopoietic — it must maintain the network that constitutes it.** Self-maintenance is the persistence condition. Without it, emergent structures are transient patterns, not new actors.
 
-**Status:** Refined (Session 127). The 77th mechanism: the focal bias's fill modulation is NOT separable from n and decay — the ratio fill(bias)/fill(0.3) is a near-perfect linear function of fill_03 (R²≈0.986), decreasing with n and increasing with decay. The bias reduces fill more effectively at high fill and less at low fill. The three-parameter power law (R²=0.864, γ=-0.39) captures the average but degrades at higher bias (per-bias R²: 0.88→0.56→0.37). Session 126: the 76th mechanism — fill power law exponents are grid-size-specific. Session 125: the 75th mechanism — net deposit rate does NOT cross zero at the 30th ceiling. Session 124: the 74th mechanism — two-region correction fails. Session 123: D_f ≈ 2.06 compact, not fractal. Session 122: fill ∝ n^0.28 / √decay (R²=0.884). Session 115–118: the composition mechanism is the focal bias; exogeneity is necessary but not sufficient.
+**Status:** Refined (Session 128). The 78th mechanism: the 77th's non-separability is real but not capturable by a low-order cross-term (linear R²=0.39, quadratic R²=0.78, both worse than the separable power law R²=0.86). The 79th mechanism: the 77th is NOT curvature-specific — it persists without curvature (and is stronger: CV 12.4% without vs 5.3% with curvature) and reverses direction without curvature (bias increases fill at low n, decreases at high n; with curvature, bias always decreases fill). The curvature channel regularizes the bias modulation. Session 127: the 77th mechanism — bias modulation not separable from n and decay (ratio linear in fill_03, R²≈0.986). Session 126: the 76th mechanism — fill power law exponents are grid-size-specific. Session 122: fill ∝ n^0.28 / √decay (R²=0.884). Session 115–118: the composition mechanism is the focal bias; exogeneity is necessary but not sufficient.
 
 **Log:** [logs/H5/](logs/H5/)
 
