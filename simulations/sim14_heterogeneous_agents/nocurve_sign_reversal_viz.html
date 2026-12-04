@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 129 — No-Curvature Sign Reversal + Fill Model</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --fg: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --border: #30363d;
+    --card: #161b22;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.6;
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 1.5em; margin-bottom: 0.3em; color: var(--accent); }
+  h2 { font-size: 1.2em; margin: 1.5em 0 0.5em; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+  .subtitle { color: var(--muted); margin-bottom: 1.5em; font-size: 0.9em; }
+  .summary { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+  .summary p { margin-bottom: 0.5em; }
+  .highlight { color: var(--green); font-weight: bold; }
+  .warn { color: var(--yellow); }
+  .bad { color: var(--red); }
+  canvas { background: #0a0e14; border: 1px solid var(--border); border-radius: 4px; display: block; margin: 10px auto; }
+  .chart-wrap { margin: 20px 0; }
+  .chart-caption { text-align: center; color: var(--muted); font-size: 0.85em; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.85em; }
+  th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: center; }
+  th { background: #21262d; color: var(--accent); }
+  td.up { color: var(--green); }
+  td.down { color: var(--red); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 10px 0; }
+  .stat-box h3 { color: var(--accent); font-size: 1em; margin-bottom: 0.3em; }
+  .stat-box .val { font-size: 1.3em; font-weight: bold; }
+  .stat-box .desc { color: var(--muted); font-size: 0.85em; }
+  #loading { text-align: center; color: var(--muted); padding: 40px; }
+</style>
+</head>
+<body>
+<h1>Session 129 — No-Curvature Sign Reversal (#316) + Fill Model (#318)</h1>
+<p class="subtitle">sim14 · 48 no-curvature runs · 6 (n, decay) combos × 4 seeds × 2 biases · 160×160 grid · hetero g=0</p>
+
+<div id="loading">Loading results.json…</div>
+<div id="content" style="display:none;">
+
+<div class="summary">
+<h2>Summary</h2>
+<p><span class="highlight">The 79th mechanism is confirmed at 6 data points.</span> The no-curvature sign reversal (ratio > 1 at low n, < 1 at high n) has a clean crossover at <strong>n≈1154</strong> (decay=0.002). This is not a 3-point artifact — the ratio decreases monotonically from 1.144 (n=500) to 0.881 (n=2500).</p>
+<p><span class="highlight">The 80th mechanism: the curvature channel converts linear n-dependence into sublinear.</span> Without curvature, fill ∝ n^1.01 × decay^-1.41 (R²=0.96, n-exponent ≈1). With curvature (S122), fill ∝ n^0.28 × decay^-0.50 (n-exponent ≈0.28). The curvature channel routes deposits to the surface (∝ √n), converting linear area-filling into sublinear surface-growth.</p>
+<p><span class="warn">The bias exponent γ≈0.022 is nearly zero</span> — the bias effect is NOT separable as a power law. Per-bias fits show the bias changes the n-exponent itself (0.3→α=1.09, 0.5→α=0.93), confirming the 77th mechanism's non-separability.</p>
+</div>
+
+<h2>#316: Sign Reversal — fill(0.5)/fill(0.3) vs n</h2>
+<div class="chart-wrap">
+  <canvas id="ratioChart" width="700" height="350"></canvas>
+  <div class="chart-caption">Ratio fill(0.5)/fill(0.3) vs n at decay=0.002. Crossover at n≈1154. ↑ = bias increases fill, ↓ = bias decreases fill.</div>
+</div>
+
+<table id="ratioTable"></table>
+
+<h2>#318: No-Curvature Fill vs n (both biases)</h2>
+<div class="chart-wrap">
+  <canvas id="fillChart" width="700" height="350"></canvas>
+  <div class="chart-caption">Fill % vs n at decay=0.002. Both biases diverge at n≈1154 — the concentration/confinement crossover.</div>
+</div>
+
+<h2>#318: Fill Model Comparison</h2>
+<div class="grid2">
+  <div class="stat-box">
+    <h3>No-curvature power law</h3>
+    <div class="val">fill ∝ n<sup>1.01</sup> × decay<sup>-1.41</sup></div>
+    <div class="desc">R²=0.96 · bias exponent γ=0.022 (≈0) · MAE=0.72%</div>
+  </div>
+  <div class="stat-box">
+    <h3>With-curvature power law (S122)</h3>
+    <div class="val">fill ∝ n<sup>0.28</sup> × decay<sup>-0.50</sup></div>
+    <div class="desc">R²=0.88 · n-exponent 3.7× lower · decay-exponent 2.8× lower</div>
+  </div>
+</div>
+
+<h2>Per-Bias Power Law Fits</h2>
+<table id="perBiasTable"></table>
+
+<h2>Concentration vs Confinement</h2>
+<div class="summary">
+<p>Without the curvature channel, fill = f(agent_density × deposit_base / decay). The focal bias has two competing effects:</p>
+<p><strong>Concentration</strong> (bias↑ → agents closer → higher local density → more deposits per area): wins at low n, producing ratio > 1.</p>
+<p><strong>Confinement</strong> (bias↑ → smaller area → fewer total cells): wins at high n, producing ratio < 1.</p>
+<p>The crossover at n≈1154 is where the structure's size is large enough that confinement overtakes concentration. The curvature channel overrides this balance by routing deposits to the surface (∝ √n), making fill always proportional to surface area — which always decreases with stronger bias.</p>
+</div>
+
+</div>
+
+<script>
+async function loadData() {
+  try {
+    const resp = await fetch('nocurve_sign_reversal.json');
+    if (!resp.ok) throw new Error('fetch failed: ' + resp.status);
+    const data = await resp.json();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('content').style.display = 'block';
+    render(data);
+  } catch(e) {
+    document.getElementById('loading').textContent = 'Error loading results: ' + e.message;
+  }
+}
+
+function drawAxes(ctx, w, h, xMin, xMax, yMin, yMax, xLabel, yLabel) {
+  const padL = 60, padR = 20, padT = 20, padB = 40;
+  const pw = w - padL - padR;
+  const ph = h - padT - padB;
+  ctx.strokeStyle = '#30363d';
+  ctx.fillStyle = '#8b949e';
+  ctx.lineWidth = 1;
+  ctx.font = '11px sans-serif';
+
+  // Grid lines
+  ctx.beginPath();
+  for (let i = 0; i <= 5; i++) {
+    const y = padT + ph * (1 - i/5);
+    ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = padL + pw * (i/5);
+    ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph);
+  }
+  ctx.stroke();
+
+  // Axes
+  ctx.strokeStyle = '#58a6ff';
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph);
+  ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#c9d1d9';
+  ctx.textAlign = 'center';
+  ctx.fillText(xLabel, padL + pw/2, h - 10);
+  ctx.save();
+  ctx.translate(15, padT + ph/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+
+  return {padL, padR, padT, padB, pw, ph};
+}
+
+function plot(ctx, w, h, xMin, xMax, yMin, yMax, xLabel, yLabel, series) {
+  const dim = drawAxes(ctx, w, h, xMin, xMax, yMin, yMax, xLabel, yLabel);
+  const {padL, padT, pw, ph} = dim;
+  const x2p = x => padL + (x - xMin) / (xMax - xMin) * pw;
+  const y2p = y => padT + ph * (1 - (y - yMin) / (yMax - yMin));
+
+  series.forEach(s => {
+    ctx.strokeStyle = s.color;
+    ctx.fillStyle = s.color;
+    ctx.lineWidth = 2;
+    if (s.type === 'scatter') {
+      s.points.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(x2p(p.x), y2p(p.y), 4, 0, Math.PI*2);
+        ctx.fill();
+      });
+    } else {
+      ctx.beginPath();
+      s.points.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(x2p(p.x), y2p(p.y));
+        else ctx.lineTo(x2p(p.x), y2p(p.y));
+      });
+      ctx.stroke();
+      s.points.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(x2p(p.x), y2p(p.y), 3, 0, Math.PI*2);
+        ctx.fill();
+      });
+    }
+    if (s.label) {
+      const last = s.points[s.points.length - 1];
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(s.label, x2p(last.x) + 8, y2p(last.y));
+    }
+  });
+  return dim;
+}
+
+function render(data) {
+  const sr = data.sign_reversal;
+  const fm = data.fill_model;
+
+  // Ratio chart
+  const rc = document.getElementById('ratioChart');
+  const rctx = rc.getContext('2d');
+  const ratios = sr.ratios.filter(r => r.decay === 0.002).sort((a,b) => a.n - b.n);
+  const allRatios = sr.ratios;
+
+  plot(rctx, 700, 350, 200, 2800, 0.80, 1.25, 'n (decay=0.002)', 'fill(0.5) / fill(0.3)', [
+    {type: 'line', color: '#58a6ff', points: ratios.map(r => ({x: r.n, y: r.ratio})), label: 'ratio'},
+    {type: 'scatter', color: '#3fb950', points: ratios.filter(r => r.ratio > 1).map(r => ({x: r.n, y: r.ratio}))},
+    {type: 'scatter', color: '#f85149', points: ratios.filter(r => r.ratio < 1).map(r => ({x: r.n, y: r.ratio}))},
+  ]);
+
+  // Add crossover line
+  rctx.strokeStyle = '#d29922';
+  rctx.setLineDash([5, 5]);
+  rctx.lineWidth = 1;
+  const dim = drawAxes(rctx, 700, 350, 200, 2800, 0.80, 1.25, '', '');
+  const cx = 60 + (sr.crossover_n - 200) / (2800 - 200) * (700 - 60 - 20);
+  rctx.beginPath();
+  rctx.moveTo(cx, 20); rctx.lineTo(cx, 20 + (350 - 20 - 40));
+  rctx.stroke();
+  rctx.setLineDash([]);
+  rctx.fillStyle = '#d29922';
+  rctx.font = '11px sans-serif';
+  rctx.textAlign = 'center';
+  rctx.fillText('n≈' + Math.round(sr.crossover_n), cx, 15);
+
+  // Fill chart
+  const fc = document.getElementById('fillChart');
+  const fctx = fc.getContext('2d');
+  const decay002 = sr.results.filter(r => r.decay === 0.002);
+  const b03 = decay002.filter(r => r.bias === 0.3).sort((a,b) => a.n - b.n);
+  const b05 = decay002.filter(r => r.bias === 0.5).sort((a,b) => a.n - b.n);
+
+  plot(fctx, 700, 350, 200, 2800, 0, 18, 'n (decay=0.002)', 'fill %', [
+    {type: 'line', color: '#58a6ff', points: b03.map(r => ({x: r.n, y: r.mean_fill})), label: 'bias=0.3'},
+    {type: 'line', color: '#f85149', points: b05.map(r => ({x: r.n, y: r.mean_fill})), label: 'bias=0.5'},
+  ]);
+
+  // Ratio table
+  const rt = document.getElementById('ratioTable');
+  rt.innerHTML = '<tr><th>n</th><th>decay</th><th>fill(0.3)%</th><th>fill(0.5)%</th><th>ratio</th><th>direction</th></tr>';
+  allRatios.sort((a,b) => a.n - b.n || a.decay - b.decay).forEach(r => {
+    const dir = r.ratio > 1 ? '↑' : '↓';
+    const cls = r.ratio > 1 ? 'up' : 'down';
+    rt.innerHTML += `<tr><td>${r.n}</td><td>${r.decay}</td><td>${r.fill_03.toFixed(2)}</td><td>${r.fill_05.toFixed(2)}</td><td class="${cls}">${r.ratio.toFixed(4)}</td><td class="${cls}">${dir}</td></tr>`;
+  });
+
+  // Per-bias table
+  const pbt = document.getElementById('perBiasTable');
+  pbt.innerHTML = '<tr><th>bias</th><th>C</th><th>α (n-exponent)</th><th>β (decay-exponent)</th><th>R²</th><th>MAE</th><th>n points</th></tr>';
+  const pb = fm.model_3_per_bias;
+  Object.keys(pb).sort().forEach(b => {
+    const v = pb[b];
+    pbt.innerHTML += `<tr><td>${b}</td><td>${v.C.toExponential(3)}</td><td>${v.alpha.toFixed(4)}</td><td>${v.beta.toFixed(4)}</td><td>${v.r2.toFixed(4)}</td><td>${v.mae.toFixed(2)}%</td><td>${v.n_pts}</td></tr>`;
+  });
+}
+
+loadData();
+</script>
+</body>
+</html>

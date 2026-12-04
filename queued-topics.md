@@ -3849,14 +3849,12 @@ to compare.
 
 ## From Session 128 (2026-12-03)
 
-316. **Does the no-curvature sign reversal hold at more (n, decay) combos?**
-     — The 79th mechanism (ratio > 1 at low n, < 1 at high n, without
-     curvature) was measured at only 3 (n, decay) combos. More combos
-     (e.g., n=500, 1500, 2000 at decay=0.002 and 0.004) would confirm
-     the sign reversal is not a 3-point artifact. The concentration-
-     vs-confinement balance predicts the crossover at intermediate n
-     where ratio=1 — measuring it would map the balance frontier. Test:
-     4-6 new (n, decay) combos × 4 seeds × 2 biases = 32-48 runs.
+316. **Does the no-curvature sign reversal hold at more (n, decay) combos?** —
+     DONE (Session 129).
+     The sign reversal (ratio > 1 at low n, < 1 at high n) is confirmed at 6 data
+     points with a clean crossover at n≈1154 (decay=0.002). The ratio decreases
+     monotonically from 1.144 (n=500) to 0.881 (n=2500). NOT a 3-point artifact.
+     See `nocurve_sign_reversal.py`.
 
 317. **Is the instructive/permissive signal distinction testable?** — The
      79th mechanism connects the curvature channel to instructive signals
@@ -3871,13 +3869,12 @@ to compare.
      regularizes, the 79th is about instruction, not curvature
      specifically.
 
-318. **Can the no-curvature fill be modeled?** — Without curvature, the
-     fill is 5× lower (7% vs 36%) and follows a simpler deposit/decay
-     balance: fill ≈ f(agent_density × deposit_base / decay). The focal
-     bias's concentration effect (without the curvature channel's surface-
-     area routing) might be analytically tractable. If the no-curvature
-     fill follows a simple formula (e.g., fill ∝ n × bias^δ / decay), the
-     77th mechanism's non-separability can be derived from first
-     principles — the concentration vs confinement balance is the
-     mechanism. Test: fit the no-curvature fill at more (n, decay, bias)
-     combos and check if the formula captures the sign reversal.
+318. **Can the no-curvature fill be modeled?** — DONE (Session 129).
+     Without curvature, the fill follows a simpler deposit/decay balance:
+     fill ∝ n^1.014 × decay^-1.413 (R²=0.962). The n-exponent is ~1 (linear,
+     not sublinear) because the deposit rate is proportional to the number of
+     agents, not the surface area. The bias exponent γ≈0.022 (nearly zero)
+     confirms the 77th mechanism: the bias is not separable. The 80th mechanism:
+     the curvature channel converts linear n-dependence (α≈1.0) into sublinear
+     (α≈0.28) by routing deposits to the surface (∝ √n) instead of the total
+     area (∝ n). See `nocurve_sign_reversal.py`.
