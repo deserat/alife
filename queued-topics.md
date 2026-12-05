@@ -3856,8 +3856,9 @@ to compare.
      monotonically from 1.144 (n=500) to 0.881 (n=2500). NOT a 3-point artifact.
      See `nocurve_sign_reversal.py`.
 
-317. **Is the instructive/permissive signal distinction testable?** — The
-     79th mechanism connects the curvature channel to instructive signals
+317. **Is the instructive/permissive signal distinction testable?** — DONE
+     (Session 130).
+     The 79th mechanism connects the curvature channel to instructive signals
      (actively route deposits to specific locations) and the focal bias
      alone to permissive signals (change agent distribution, not deposit
      location). In developmental biology, instructive signals specify
@@ -3868,6 +3869,19 @@ to compare.
      regularizes the bias modulation. If any instructive signal
      regularizes, the 79th is about instruction, not curvature
      specifically.
+     **RESULT:** Both alternative instructive signals (edge = gradient
+     magnitude = surface routing, density = smoothed material = interior
+     routing) eliminate the sign reversal. The 81st mechanism: the 79th
+     regularization is about instruction, not curvature. The 80th
+     (surface routing → sublinear, α=0.47) is the strong form; interior
+     routing (α=0.78) is the weak form; no routing (α=1.02, sign reversal)
+     is the absent form. The regularization strength scales with derivative
+     order: curvature (2nd, α=0.28) > edge (1st, α=0.47) > density (0th,
+     α=0.78) > none. Cross-domain: instructive/permissive signal distinction
+     from developmental biology maps onto stigmergic deposit routing.
+     See `instructive_signal_test.py`, `output/instructive_signal_test.json`,
+     `instructive_signal_viz.html`. Determinism verified. NEXT: #296
+     (hybrid exogenous+endogenous), #288 (fill equilibrium formula).
 
 318. **Can the no-curvature fill be modeled?** — DONE (Session 129).
      Without curvature, the fill follows a simpler deposit/decay balance:

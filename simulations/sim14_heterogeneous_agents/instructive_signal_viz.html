@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 130 — Instructive Signal Test (#317)</title>
+<style>
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, sans-serif; margin: 0; padding: 20px; }
+  h1 { color: #58a6ff; font-size: 1.4em; margin: 0 0 4px; }
+  h2 { color: #8b949e; font-size: 1.1em; margin: 20px 0 8px; }
+  .sub { color: #8b949e; font-size: 0.85em; margin-bottom: 16px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+  th { color: #8b949e; text-align: left; padding: 6px 10px; border-bottom: 1px solid #30363d; }
+  td { padding: 6px 10px; border-bottom: 1px solid #21262d; }
+  .up { color: #f85149; }
+  .down { color: #3fb950; }
+  canvas { display: block; margin: 0 auto; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.8em; font-weight: bold; }
+  .badge-reversal { background: #da3633; color: #fff; }
+  .badge-regularized { background: #238636; color: #fff; }
+  .badge-weak { background: #d29922; color: #000; }
+  .finding { color: #58a6ff; font-weight: bold; }
+  .mono { font-family: monospace; font-size: 0.85em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h1>Session 130 — Instructive Signal Test (#317)</h1>
+<p class="sub">Is the curvature channel's regularization of the bias modulation specific to curvature, or does any instructive signal that routes deposits regularize?</p>
+
+<div class="card">
+  <h2>Design</h2>
+  <p>The 79th mechanism (S128): the curvature channel regularizes the focal bias's fill modulation — without curvature, the ratio fill(0.5)/fill(0.3) sign-reverses; with curvature, it's always &lt; 1.</p>
+  <p>The 80th mechanism (S129): curvature routes deposits to the surface (∝ √n), converting fill from ∝ n^1.0 to ∝ n^0.28.</p>
+  <p><b>Test:</b> Replace the curvature field with two alternative instructive signals:
+    <b>edge</b> (gradient magnitude — routes to surface) and
+    <b>density</b> (smoothed material — routes to interior).
+  </p>
+  <p class="mono">No boundary (hetero, g=0) · 160×160 · 1000 steps · 4 seeds · 4 n values · decay=0.002</p>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Bias Modulation Ratio</h2>
+    <p class="sub">fill(0.5) / fill(0.3) — does the bias increase or decrease fill?</p>
+    <canvas id="ratioChart" width="400" height="300"></canvas>
+  </div>
+  <div class="card">
+    <h2>Fill vs n (log-log)</h2>
+    <p class="sub">Power-law scaling α for each signal (bias=0.3)</p>
+    <canvas id="fillChart" width="400" height="300"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Results</h2>
+  <div id="resultsTable"></div>
+</div>
+
+<div class="card">
+  <h2>Key Findings</h2>
+  <div id="findings"></div>
+</div>
+
+<script>
+const COLORS = { nocurve: '#f85149', edge: '#3fb950', density: '#d29922' };
+const LABELS = { nocurve: 'No routing (baseline)', edge: 'Edge (surface)', density: 'Density (interior)' };
+
+async function loadData() {
+  const resp = await fetch('output/instructive_signal_test.json');
+  return await resp.json();
+}
+
+function drawRatioChart(data) {
+  const canvas = document.getElementById('ratioChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const ml = 50, mr = 20, mt = 20, mb = 40;
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const ns = [500, 1000, 1500, 2500];
+
+  // Axes
+  ctx.strokeStyle = '#30363d';
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '11px sans-serif';
+  ctx.lineWidth = 1;
+
+  // Y axis: ratio 0.5 to 1.15
+  const yMin = 0.55, yMax = 1.15;
+  const yScale = v => mt + ph * (1 - (v - yMin) / (yMax - yMin));
+  const xScale = (i) => ml + (pw * (i + 0.5) / ns.length);
+
+  // Grid lines
+  for (let r = 0.6; r <= 1.1; r += 0.1) {
+    const y = yScale(r);
+    ctx.strokeStyle = r === 1.0 ? '#30363d' : '#21262d';
+    ctx.beginPath(); ctx.moveTo(ml, y); ctx.lineTo(W - mr, y); ctx.stroke();
+    ctx.fillStyle = r === 1.0 ? '#8b949e' : '#484f58';
+    ctx.textAlign = 'right';
+    ctx.fillText(r.toFixed(1), ml - 4, y + 3);
+  }
+
+  // x labels
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#8b949e';
+  ns.forEach((n, i) => {
+    ctx.fillText(n, xScale(i), H - mb + 16);
+  });
+
+  // Lines for each signal
+  for (const sig of ['nocurve', 'edge', 'density']) {
+    const st = data.summary.signal_types[sig];
+    ctx.strokeStyle = COLORS[sig];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    st.combos.forEach((c, i) => {
+      const x = xScale(i);
+      const y = yScale(c.ratio);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Points
+    st.combos.forEach((c, i) => {
+      const x = xScale(i);
+      const y = yScale(c.ratio);
+      ctx.fillStyle = COLORS[sig];
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fill();
+    });
+  }
+
+  // Legend
+  ctx.font = '11px sans-serif';
+  let ly = mt + 5;
+  for (const sig of ['nocurve', 'edge', 'density']) {
+    ctx.fillStyle = COLORS[sig];
+    ctx.fillRect(W - mr - 120, ly, 12, 12);
+    ctx.fillStyle = '#c9d1d9';
+    ctx.textAlign = 'left';
+    ctx.fillText(LABELS[sig], W - mr - 104, ly + 10);
+    ly += 16;
+  }
+  ctx.fillText('n (termites)', W / 2, H - 8);
+}
+
+function drawFillChart(data) {
+  const canvas = document.getElementById('fillChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const ml = 50, mr = 20, mt = 20, mb = 40;
+  const pw = W - ml - mr, ph = H - mt - mb;
+
+  ctx.strokeStyle = '#30363d';
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '11px sans-serif';
+  ctx.lineWidth = 1;
+
+  // Log-log scale
+  const ns = [500, 1000, 1500, 2500];
+  const logMin = Math.log10(400), logMax = Math.log10(3000);
+  const fillMin = 1, fillMax = 100;
+  const lFillMin = Math.log10(fillMin), lFillMax = Math.log10(fillMax);
+  const xScale = n => ml + pw * (Math.log10(n) - logMin) / (logMax - logMin);
+  const yScale = f => mt + ph * (1 - (Math.log10(Math.max(f, 0.1)) - lFillMin) / (lFillMax - lFillMin));
+
+  // Grid
+  for (let p = 0; p <= 2; p++) {
+    const y = yScale(Math.pow(10, p));
+    ctx.strokeStyle = '#21262d';
+    ctx.beginPath(); ctx.moveTo(ml, y); ctx.lineTo(W - mr, y); ctx.stroke();
+    ctx.fillStyle = '#484f58'; ctx.textAlign = 'right';
+    ctx.fillText(Math.pow(10, p) + '%', ml - 4, y + 3);
+  }
+  [500, 1000, 2500].forEach(n => {
+    const x = xScale(n);
+    ctx.strokeStyle = '#21262d';
+    ctx.beginPath(); ctx.moveTo(x, mt); ctx.lineTo(x, H - mb); ctx.stroke();
+    ctx.fillStyle = '#484f58'; ctx.textAlign = 'center';
+    ctx.fillText(n, x, H - mb + 16);
+  });
+
+  // Lines
+  for (const sig of ['nocurve', 'edge', 'density']) {
+    const st = data.summary.signal_types[sig];
+    ctx.strokeStyle = COLORS[sig];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    st.combos.forEach((c, i) => {
+      const x = xScale(c.n);
+      const y = yScale(c.fill_03);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    st.combos.forEach((c, i) => {
+      ctx.fillStyle = COLORS[sig];
+      ctx.beginPath(); ctx.arc(xScale(c.n), yScale(c.fill_03), 4, 0, 2 * Math.PI); ctx.fill();
+    });
+    // Alpha label
+    if (st.power_law) {
+      const lastX = xScale(st.combos[st.combos.length - 1].n);
+      const lastY = yScale(st.combos[st.combos.length - 1].fill_03);
+      ctx.fillStyle = COLORS[sig];
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('α=' + st.power_law.alpha.toFixed(2), lastX + 8, lastY);
+    }
+  }
+  ctx.font = '11px sans-serif';
+  ctx.fillText('n (termites, log)', W / 2, H - 8);
+}
+
+function renderTable(data) {
+  let html = '<table><tr><th>Signal</th><th>n</th><th>fill(0.3)</th><th>fill(0.5)</th><th>ratio</th><th>dir</th><th>α</th><th>assessment</th></tr>';
+  for (const sig of ['nocurve', 'edge', 'density']) {
+    const st = data.summary.signal_types[sig];
+    const badge = st.sign_reversal ? '<span class="badge badge-reversal">SIGN REVERSAL</span>'
+      : sig === 'edge' ? '<span class="badge badge-regularized">REGULARIZED</span>'
+      : '<span class="badge badge-weak">WEAK</span>';
+    st.combos.forEach((c, i) => {
+      const a = st.power_law ? (i === 0 ? st.power_law.alpha.toFixed(2) : '') : '';
+      html += `<tr><td>${i === 0 ? LABELS[sig] : ''}</td><td>${c.n}</td><td>${c.fill_03.toFixed(2)}%</td><td>${c.fill_05.toFixed(2)}%</td><td>${c.ratio.toFixed(4)}</td><td class="${c.direction === '↑' ? 'up' : 'down'}">${c.direction}</td><td>${a}</td><td>${i === 0 ? badge : ''}</td></tr>`;
+    });
+  }
+  html += '</table>';
+  document.getElementById('resultsTable').innerHTML = html;
+}
+
+function renderFindings(data) {
+  const findings = [
+    '<p><span class="finding">Both instructive signals regularize the bias modulation.</span> The 79th mechanism is about instruction (routing deposits to specific locations), not curvature specifically. The sign reversal disappears with any instructive signal.</p>',
+    '<p><b>Surface routing regularizes strongly</b> (edge: ratio 0.64–0.80, α=0.47) — close to the curvature channel\'s α=0.28. <b>Interior routing regularizes weakly</b> (density: ratio 0.94–0.99, α=0.78) — near-linear, barely regularized.</p>',
+    '<p>The 80th mechanism (surface routing → sublinear fill) is the <b>strong form</b> of the 79th. The hierarchy: no routing (α≈1.0, sign reversal) → interior routing (α≈0.78, weak regularization) → surface routing (α≈0.47, strong regularization). The curvature channel\'s α=0.28 is even more sublinear than the edge signal\'s 0.47 — the Laplacian\'s second-derivative structure produces tighter surface routing than the first-derivative gradient.</p>',
+    '<p><b>Cross-domain:</b> the instructive/permissive signal distinction from developmental biology (instructive signals specify cell fate; permissive signals enable but don\'t specify) maps onto stigmergic deposit routing. An instructive stigmergic signal specifies WHERE deposits go; a permissive signal (the focal bias alone) changes agent distribution but doesn\'t specify deposit location.</p>',
+  ];
+  document.getElementById('findings').innerHTML = findings.join('');
+}
+
+async function main() {
+  const data = await loadData();
+  drawRatioChart(data);
+  drawFillChart(data);
+  renderTable(data);
+  renderFindings(data);
+}
+main();
+</script>
+</body>
+</html>
