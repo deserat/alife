@@ -2,8 +2,8 @@
 title: "Hypotheses"
 topic: "testable hypotheses for the multi-scale ALife composition project"
 status: active
-date: "2026-12-05"
-session: 130
+date: "2026-12-06"
+session: 131
 count: 11
 active: [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11]
 logs: ["logs/H1/", "logs/H2/", "logs/H3/", "logs/H4/", "logs/H5/", "logs/H6/", "logs/H7/", "logs/H8/", "logs/H9/", "logs/H10/", "logs/H11/"]
@@ -70,7 +70,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 
 **For an emergent structure to persist as a new actor at a higher scale, it must be autopoietic — it must maintain the network that constitutes it.** Self-maintenance is the persistence condition. Without it, emergent structures are transient patterns, not new actors.
 
-**Status:** Refined (Session 130). The 81st mechanism: the 79th regularization is about instruction, not curvature specifically — both edge (surface routing) and density (interior routing) instructive signals eliminate the bias modulation's sign reversal. The 80th mechanism (surface routing → sublinear) is the strong form: surface routing regularizes strongly (α=0.47), interior routing weakly (α=0.78), no routing not at all (α=1.02, sign reversal). The regularization strength scales with derivative order: curvature (2nd, α=0.28) > edge (1st, α=0.47) > density (0th, α=0.78) > none. Session 129: the 80th mechanism — curvature converts linear n-scaling (α≈1.0) to sublinear (α≈0.28) by routing to surface. Session 127: the 77th — bias modulation not separable from n and decay. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
+**Status:** Refined (Session 131). The 82nd mechanism: the hybrid exogenous+endogenous signal is strictly worse than pure exogenous — the endogenous attraction re-introduces multi-center fragmentation (lc=2.7-5.4) even within the focal-bias-guided region, and fully breaks the 1-seed structural guarantee (4/4 leak). The exogenous reference is irreducible; adding endogenous concentration actively undermines it. The two-wire principle's 17th member: the exogenous and endogenous wires are not independent — the endogenous signal overrides the exogenous reference whenever material is present. Session 130: the 81st mechanism — 79th regularization is about instruction not curvature; edge (α=0.47) and density (α=0.78) both regularize; 80th (surface→sublinear) is the strong form; regularization strength scales with derivative order: curvature (2nd, α=0.28) > edge (1st, α=0.47) > density (0th, α=0.78) > none. Session 127: the 77th — bias modulation not separable from n and decay. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
 
 **Log:** [logs/H5/](logs/H5/)
 
@@ -216,7 +216,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 | H2: ANT Translation | Unchanged | Theoretical, untested | [H2](logs/H2/) |
 | H3: Quasi-Object | Strengthened | Stigmergy literature support; Echo partial support | [H3](logs/H3/) |
 | H4: Dynamic Environment | Refined | Fitness landscape criticism supports this | [H4](logs/H4/) |
-| H5: Autopoiesis | Refined (S130) | 81st mechanism: 79th regularization is about instruction not curvature; edge (α=0.47) and density (α=0.78) both regularize; 80th (surface→sublinear) is the strong form; regularization strength scales with derivative order | [H5](logs/H5/) |
+| H5: Autopoiesis | Refined (S131) | 82nd mechanism: hybrid exogenous+endogenous signal is strictly worse than pure exogenous — endogenous attraction re-introduces multi-center fragmentation even within focal-bias region; 1-seed leak 4/4; exogenous reference is irreducible; two-wire principle's 17th member | [H5](logs/H5/) |
 | H6: Multi-Scale Autopoiesis | Refined (S77) | 12th member fully lost at n=11000–14000 (~84–99% fill): 1s l2=0/4; progressive loss, not sharp threshold | [H6](logs/H6/) |
 | H7: Trace→Actor Crossing | Refined ×67 (S115): H7 is a curvature-channel epiphenomenon, NOT the composition mechanism; perfect composition without H7 (focal-only: H7=0/4, cf=1.0); crossing requires curvature dynamics; fill cap saturation at n=15000; g* limit n≈14000; H7=4/4 all densities; L2=0/4; 30th persists; 43rd saturation at n≈14000 | [H7](logs/H7/) |
 | H8: Complexity Enables OEE | NEW | Kaznatcheev (2019), Wiser et al. (2013) | [H8](logs/H8/) |

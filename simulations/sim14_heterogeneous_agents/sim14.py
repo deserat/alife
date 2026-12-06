@@ -230,8 +230,9 @@ def termite_step_hetero(termites, field, rng, params, curvature,
 
     # For attraction mode, precompute dilated own-ID material so agents
     # can step TOWARD their own ID's material (endogenous attraction).
+    # Also used by focal_attraction hybrid mode (#296).
     attraction_dilated = None
-    if movement_mode == "attraction":
+    if movement_mode in ("attraction", "focal_attraction"):
         _ar = params.get("direct_radius", DIRECT_RADIUS)
         attraction_dilated = [
             I13._dilate_no_x_wrap(material_by_id[0], _ar),
@@ -412,6 +413,45 @@ def termite_step_hetero(termites, field, rng, params, curvature,
                 else:
                     y = (y + best_dy) % size
                     x = (x + best_dx) % size
+            elif movement_mode == "focal_attraction":
+                # Hybrid exogenous+endogenous (queued-topic #296): combine
+                # focal bias (exogenous, coarse spatial reference) with
+                # endogenous attraction (fine-grained densification within
+                # each region).  When the agent is inside its own region
+                # (own-ID material present), step toward densest own-ID
+                # material (attraction).  When outside, step toward home
+                # center (focal bias).  Tests whether the hybrid improves
+                # on pure exogenous (focal only) or pure endogenous
+                # (attraction only, which leaks the 1-seed control).
+                own_mat = attraction_dilated[aid]
+                _hybrid_thresh = params.get("hybrid_threshold", 0.05)
+                if own_mat[y, x] > _hybrid_thresh:
+                    # Inside own region — endogenous attraction.
+                    best_val = own_mat[y, x]
+                    best_dy, best_dx = 0, 0
+                    for dy, dx in S._MOORE:
+                        yy = (y + dy) % size
+                        xx = (x + dx) % size
+                        if own_mat[yy, xx] > best_val:
+                            best_val = own_mat[yy, xx]
+                            best_dy, best_dx = dy, dx
+                    if best_dy == 0 and best_dx == 0:
+                        dy, dx = S._MOORE[int(rng.integers(0, 8))]
+                        y = (y + dy) % size
+                        x = (x + dx) % size
+                    else:
+                        y = (y + best_dy) % size
+                        x = (x + best_dx) % size
+                else:
+                    # Outside own region — focal bias toward home center.
+                    hx = home_x_base[aid]
+                    if home_jitter > 0.0:
+                        hx = int(round(hx + rng.normal(0, home_jitter))) % size
+                    dx_h = ((hx - x + size // 2) % size) - size // 2
+                    dx_step = 1 if dx_h > 0 else (-1 if dx_h < 0 else 0)
+                    dy_step = int(rng.choice([-1, 0, 1]))
+                    y = (y + dy_step) % size
+                    x = (x + dx_step) % size
             elif movement_mode == "diffusivity":
                 # Locomotion adjustment (Richardson et al. 2022): agents
                 # inside their home half move slowly (1-cell steps); agents

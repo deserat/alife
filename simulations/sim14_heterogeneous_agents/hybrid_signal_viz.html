@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid Signal Test — Session 131</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --text: #c9d1d9;
+  --accent: #58a6ff;
+  --dim: #8b949e;
+  --green: #3fb950;
+  --red: #f85149;
+  --yellow: #d29922;
+  --border: #30363d;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+h1 { font-size: 1.5em; margin-bottom: 8px; }
+h2 { font-size: 1.2em; margin: 24px 0 12px; color: var(--accent); }
+h3 { font-size: 1em; margin: 16px 0 8px; color: var(--dim); }
+.subtitle { color: var(--dim); margin-bottom: 20px; }
+canvas { display: block; margin: 12px 0; border: 1px solid var(--border); border-radius: 4px; }
+.summary-boxes { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+.box {
+  flex: 1;
+  min-width: 200px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #161b22;
+}
+.box h3 { color: var(--accent); margin-bottom: 6px; }
+.box .value { font-size: 1.8em; font-weight: bold; }
+.box .detail { color: var(--dim); font-size: 0.85em; margin-top: 4px; }
+.green { color: var(--green); }
+.red { color: var(--red); }
+.yellow { color: var(--yellow); }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.9em; }
+th, td { padding: 6px 10px; text-align: center; border: 1px solid var(--border); }
+th { background: #161b22; color: var(--accent); }
+td.condition { text-align: left; }
+.bad { color: var(--red); }
+.good { color: var(--green); }
+.warn { color: var(--yellow); }
+#status { color: var(--dim); margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>Hybrid Signal Test — Session 131</h1>
+<p class="subtitle">Queued-topic #296: Can a hybrid exogenous+endogenous signal improve on pure exogenous?</p>
+<div id="status">Loading...</div>
+<div id="content" style="display:none;">
+
+<div class="summary-boxes" id="summaryBoxes"></div>
+
+<h2>2-Seed Composition Quality by Condition</h2>
+<canvas id="chart2seed" width="900" height="350"></canvas>
+
+<h2>1-Seed Leak Rate (Structural Guarantee)</h2>
+<canvas id="chart1seed" width="900" height="250"></canvas>
+
+<h2>Mean Component Count (Fragmentation)</h2>
+<canvas id="chartLcRc" width="900" height="250"></canvas>
+
+<h2>Full Results Table</h2>
+<table id="resultsTable"></table>
+
+<h3>Generated 2026-12-06 · Session 131 · 128 runs · 160×160 grid · n=2500 · jitter=10</h3>
+</div>
+
+<script>
+const COLORS = {
+  focal: '#58a6ff',
+  attraction: '#d29922',
+  focal_attraction: '#f85149',
+  focal_nocurve: '#3fb950'
+};
+const LABELS = {
+  focal: 'Focal (exogenous, curve ON)',
+  attraction: 'Attraction (endogenous, curve ON)',
+  focal_attraction: 'Hybrid (focal+attraction, curve ON)',
+  focal_nocurve: 'Focal (exogenous, curve OFF)'
+};
+
+async function loadData() {
+  try {
+    const resp = await fetch('hybrid_signal_test.json');
+    const data = await resp.json();
+    document.getElementById('status').textContent = '';
+    document.getElementById('content').style.display = 'block';
+    renderSummary(data);
+    draw2seedChart(data);
+    draw1seedChart(data);
+    drawLcRcChart(data);
+    fillTable(data);
+  } catch(e) {
+    document.getElementById('status').textContent = 'Error loading data: ' + e.message;
+  }
+}
+
+function get2seed(d) { return d['2_seed'] || d['2seed']; }
+function get1seed(d) { return d['1_seed'] || d['1seed']; }
+
+function renderSummary(data) {
+  const conditions = data.conditions;
+  const bestByCondition = conditions.map(c => {
+    const decays = c.decays;
+    const best2 = decays.reduce((best, d) => {
+      const v = get2seed(d);
+      return v.mean_cf > (best.mean_cf || 0) ? v : best;
+    }, {});
+    const best1 = decays.reduce((best, d) => {
+      const v = get1seed(d);
+      return v.l2_count > (best.l2_count ?? -1) ? v : best;
+    }, {});
+    return {
+      label: c.label,
+      desc: c.description,
+      bestCf: best2.mean_cf,
+      bestStable: best2.stable_count,
+      bestH7: best2.h7_count,
+      leakRate: best1.l2_count,
+      bestLc: best2.mean_lc,
+      bestRc: best2.mean_rc
+    };
+  });
+
+  const html = bestByCondition.map(b => {
+    const leakClass = b.leakRate === 0 ? 'good' : 'bad';
+    const cfClass = b.bestCf >= 0.9 ? 'good' : (b.bestCf >= 0.3 ? 'warn' : 'bad');
+    const stableClass = b.bestStable >= 3 ? 'good' : (b.bestStable >= 1 ? 'warn' : 'bad');
+    return `<div class="box" style="border-color:${COLORS[b.label] || '#30363d'}">
+      <h3>${LABELS[b.label] || b.label}</h3>
+      <div class="value ${cfClass}">cf=${b.bestCf.toFixed(4)}</div>
+      <div class="detail">Stable: <span class="${stableClass}">${b.bestStable}/4</span> · H7: ${b.bestH7}/4</div>
+      <div class="detail">Best LC/RC: ${b.bestLc.toFixed(1)}/${b.bestRc.toFixed(1)}</div>
+      <div class="detail">1-seed leak: <span class="${leakClass}">${b.leakRate}/4</span></div>
+    </div>`;
+  }).join('');
+  document.getElementById('summaryBoxes').innerHTML = html;
+}
+
+function draw2seedChart(data) {
+  const cv = document.getElementById('chart2seed');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+
+  const decays = data.decays;
+  const conditions = data.conditions;
+  const padL = 60, padR = 30, padT = 30, padB = 50;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const groupW = plotW / decays.length;
+  const barW = groupW / (conditions.length + 1) - 4;
+
+  // Y axis
+  ctx.strokeStyle = '#30363d';
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + plotH);
+  ctx.lineTo(W - padR, padT + plotH);
+  ctx.stroke();
+
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) {
+    const y = padT + plotH * (1 - i / 5);
+    ctx.fillText((i / 5).toFixed(1), padL - 6, y + 3);
+    ctx.strokeStyle = '#21262d';
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(W - padR, y);
+    ctx.stroke();
+  }
+
+  ctx.textAlign = 'center';
+  conditions.forEach((cond, ci) => {
+    const color = COLORS[cond.label] || '#888';
+    cond.decays.forEach((dd, di) => {
+      const v = get2seed(dd);
+      const x = padL + di * groupW + ci * (barW + 4) + 4;
+      const h = v.mean_cf * plotH;
+      const y = padT + plotH - h;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, barW, h);
+      // Stability indicator
+      ctx.fillStyle = v.stable_count >= 3 ? '#3fb950' : (v.stable_count >= 1 ? '#d29922' : '#f85149');
+      ctx.fillRect(x, padT + plotH + 2, barW, 3);
+    });
+  });
+
+  // X labels
+  ctx.fillStyle = '#c9d1d9';
+  ctx.font = '11px sans-serif';
+  decays.forEach((d, i) => {
+    const x = padL + i * groupW + groupW / 2;
+    ctx.fillText(`decay=${d}`, x, padT + plotH + 18);
+  });
+
+  // Legend
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'left';
+  conditions.forEach((cond, i) => {
+    const label = LABELS[cond.label] || cond.label;
+    const x = padL + i * 220;
+    ctx.fillStyle = COLORS[cond.label] || '#888';
+    ctx.fillRect(x, padT - 18, 10, 10);
+    ctx.fillStyle = '#c9d1d9';
+    ctx.fillText(label.substring(0, 30), x + 14, padT - 10);
+  });
+}
+
+function draw1seedChart(data) {
+  const cv = document.getElementById('chart1seed');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+
+  const decays = data.decays;
+  const conditions = data.conditions;
+  const padL = 60, padR = 30, padT = 30, padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const groupW = plotW / decays.length;
+  const barW = groupW / (conditions.length + 1) - 4;
+
+  ctx.strokeStyle = '#30363d';
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + plotH);
+  ctx.lineTo(W - padR, padT + plotH);
+  ctx.stroke();
+
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + plotH * (1 - i / 4);
+    ctx.fillText(`${i}/4`, padL - 6, y + 3);
+    ctx.strokeStyle = '#21262d';
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(W - padR, y);
+    ctx.stroke();
+  }
+
+  ctx.textAlign = 'center';
+  conditions.forEach((cond, ci) => {
+    const color = COLORS[cond.label] || '#888';
+    cond.decays.forEach((dd, di) => {
+      const v = get1seed(dd);
+      const x = padL + di * groupW + ci * (barW + 4) + 4;
+      const h = (v.l2_count / 4) * plotH;
+      const y = padT + plotH - h;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, barW, h);
+    });
+  });
+
+  ctx.fillStyle = '#c9d1d9';
+  ctx.font = '11px sans-serif';
+  decays.forEach((d, i) => {
+    const x = padL + i * groupW + groupW / 2;
+    ctx.fillText(`decay=${d}`, x, padT + plotH + 18);
+  });
+
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('1-seed L2 leak count (lower is better — 0/4 = structural guarantee holds)', padL, padT - 10);
+}
+
+function drawLcRcChart(data) {
+  const cv = document.getElementById('chartLcRc');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+
+  const decays = data.decays;
+  const conditions = data.conditions;
+  const padL = 60, padR = 30, padT = 30, padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const groupW = plotW / decays.length;
+  const barW = groupW / (conditions.length + 1) - 4;
+  const maxLc = 8;
+
+  ctx.strokeStyle = '#30363d';
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + plotH);
+  ctx.lineTo(W - padR, padT + plotH);
+  ctx.stroke();
+
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + plotH * (1 - i / 4);
+    ctx.fillText((i * maxLc / 4).toFixed(1), padL - 6, y + 3);
+    ctx.strokeStyle = '#21262d';
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(W - padR, y);
+    ctx.stroke();
+  }
+
+  ctx.textAlign = 'center';
+  conditions.forEach((cond, ci) => {
+    const color = COLORS[cond.label] || '#888';
+    cond.decays.forEach((dd, di) => {
+      const v = get2seed(dd);
+      const meanComp = (v.mean_lc + v.mean_rc) / 2;
+      const x = padL + di * groupW + ci * (barW + 4) + 4;
+      const h = Math.min(meanComp / maxLc, 1) * plotH;
+      const y = padT + plotH - h;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, barW, h);
+    });
+  });
+
+  ctx.fillStyle = '#c9d1d9';
+  ctx.font = '11px sans-serif';
+  decays.forEach((d, i) => {
+    const x = padL + i * groupW + groupW / 2;
+    ctx.fillText(`decay=${d}`, x, padT + plotH + 18);
+  });
+
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Mean component count (lower is better — 1.0 = compact, >3 = fragmented)', padL, padT - 10);
+}
+
+function fillTable(data) {
+  const conditions = data.conditions;
+  let html = '<tr><th>Condition</th><th>Decay</th><th>Fill%</th><th>CF</th>'
+    + '<th>Stable</th><th>Coexist</th><th>H7</th><th>L2</th><th>LC</th><th>RC</th>'
+    + '<th>1s L2</th><th>1s CF</th></tr>';
+  conditions.forEach(cond => {
+    cond.decays.forEach(dd => {
+      const v2 = get2seed(dd);
+      const v1 = get1seed(dd);
+      const cfCls = v2.mean_cf >= 0.9 ? 'good' : (v2.mean_cf >= 0.3 ? 'warn' : 'bad');
+      const stCls = v2.stable_count >= 3 ? 'good' : (v2.stable_count >= 1 ? 'warn' : 'bad');
+      const leakCls = v1.l2_count === 0 ? 'good' : 'bad';
+      html += `<tr>`
+        + `<td class="condition" style="color:${COLORS[cond.label]}">${LABELS[cond.label] || cond.label}</td>`
+        + `<td>${dd.decay}</td>`
+        + `<td>${v2.mean_fill}%</td>`
+        + `<td class="${cfCls}">${v2.mean_cf.toFixed(4)}</td>`
+        + `<td class="${stCls}">${v2.stable_count}/4</td>`
+        + `<td>${v2.coexist_count}/4</td>`
+        + `<td>${v2.h7_count}/4</td>`
+        + `<td>${v2.l2_count}/4</td>`
+        + `<td>${v2.mean_lc.toFixed(1)}</td>`
+        + `<td>${v2.mean_rc.toFixed(1)}</td>`
+        + `<td class="${leakCls}">${v1.l2_count}/4</td>`
+        + `<td>${v1.mean_cf.toFixed(4)}</td>`
+        + `</tr>`;
+    });
+  });
+  document.getElementById('resultsTable').innerHTML = html;
+}
+
+loadData();
+</script>
+</body>
+</html>

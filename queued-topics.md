@@ -3569,17 +3569,23 @@ to compare.
      equilibrium formula (#288), the hybrid exogenous+endogenous signal (#296).
 
 296. **Can a hybrid exogenous+endogenous signal improve on pure exogenous?** —
+     DONE (Session 131).
      Endogenous attraction provides concentration (partial composition,
      cf=0.70) but not the structural guarantee (1-seed leaks). The focal bias
-     provides both (cf=1.0, 1-seed 0/4). Can a hybrid — focal bias for the
-     coarse spatial reference + endogenous attraction for fine-grained
-     aggregation within each region — produce better composition than either
-     alone? The focal bias gets lc=1.0 (one component per region); adding
-     attraction might make that component denser or more compact without
-     breaking the structural guarantee. Or the endogenous attraction might
-     re-introduce the multi-center fragmentation (lc>1) even within the
-     focal-bias-guided region. Test: movement_mode="focal+attraction"
-     (focal bias when far from home, attraction to own material when close).
+     provides both (cf=1.0, 1-seed 0/4). A hybrid — focal bias for coarse
+     spatial reference + endogenous attraction for fine-grained aggregation
+     — was tested at 4 conditions × 4 decays × 4 seeds × {2,1} = 128 runs.
+     **RESULT:** The hybrid is strictly WORSE than either component alone
+     (best cf=0.34, stable 1/4 vs focal's cf=1.0, stable 4/4). The
+     endogenous attraction re-introduces multi-center fragmentation
+     (lc=2.7-5.4) even within the focal-bias-guided region, and fully
+     breaks the 1-seed structural guarantee (4/4 leak at all decays —
+     worse than pure attraction's 3-4/4). The 82nd mechanism: the exogenous
+     reference is irreducible. The two-wire principle's 17th member: the
+     exogenous and endogenous wires are not independent — the endogenous
+     signal overrides the exogenous reference whenever material is present.
+     See `hybrid_signal_test.py`, `output/hybrid_signal_test.json`,
+     `hybrid_signal_viz.html`. Determinism verified.
 
 297. **Does the endogenous attraction's quality improve with higher
      direct_radius?** — The attraction mode uses direct_radius=8 (same as
