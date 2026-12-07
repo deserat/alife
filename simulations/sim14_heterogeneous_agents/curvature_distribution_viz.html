@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 132 — Curvature Distribution (#312)</title>
+<style>
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, sans-serif; margin: 0; padding: 20px; }
+  h1 { color: #58a6ff; font-size: 1.4em; margin: 0 0 4px; }
+  h2 { color: #8b949e; font-size: 1.1em; margin: 20px 0 8px; }
+  .sub { color: #8b949e; font-size: 0.85em; margin-bottom: 16px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.85em; }
+  th { color: #8b949e; text-align: left; padding: 6px 10px; border-bottom: 1px solid #30363d; }
+  td { padding: 6px 10px; border-bottom: 1px solid #21262d; }
+  canvas { display: block; margin: 0 auto; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.8em; font-weight: bold; }
+  .badge-ok { background: #238636; color: #fff; }
+  .badge-warn { background: #d29922; color: #000; }
+  .finding { color: #58a6ff; font-weight: bold; }
+  .mono { font-family: monospace; font-size: 0.85em; }
+  .stat { display: inline-block; margin-right: 20px; }
+  .stat-label { color: #8b949e; font-size: 0.8em; }
+  .stat-val { font-size: 1.1em; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Session 132 — Curvature Distribution → Deposit Rate (#312)</h1>
+<p class="sub">Can the deposit rate be derived from the local curvature distribution? The 83rd mechanism: routing concentration.</p>
+
+<div id="app">Loading…</div>
+
+<script>
+const DATA_URL = 'output/curvature_distribution.json';
+
+fetch(DATA_URL)
+  .then(r => r.json())
+  .then(d => {
+    const app = document.getElementById('app');
+    const runs = d.per_run;
+    const curveRuns = runs.filter(r => r.tag === 'curve');
+    const nocurveRuns = runs.filter(r => r.tag === 'nocurve');
+
+    // --- Summary stats ---
+    const cvCurve = d.curve_ratio_stats.cv;
+    const cvNocurve = d.nocurve_ratio_stats.cv;
+    const meanCurve = d.curve_ratio_stats.mean;
+    const meanNocurve = d.nocurve_ratio_stats.mean;
+
+    let html = '';
+
+    // --- Finding ---
+    html += `<div class="card">
+      <h2>Key finding</h2>
+      <p class="finding">The 83rd mechanism: the routing concentration factor.</p>
+      <p>The curvature distribution (surface-mean p_dep) predicts the deposit rate up to a multiplicative
+      routing concentration factor of <b>${meanCurve.toFixed(3)}</b> (CV=${cvCurve.toFixed(3)}).
+      The factor is &gt; 1 because the curvature routing sends loaded termites to high-curvature
+      (high p_dep) locations — the effective p_dep is ~2× the surface average.</p>
+      <p>The no-curvature control has ratio ≈ <b>${meanNocurve.toFixed(3)}</b> (CV=${cvNocurve.toFixed(3)})
+      — nearly 1.0, confirming the loading fraction is constant (~0.97).</p>
+      <p>The curve ratio is <i>approximately</i> constant (CV &lt; 10%) but weakly fill-dependent:
+      it decreases from ~2.31 at 30% fill to ~1.88 at 93% fill. At higher fill, the curvature
+      is more uniform → less routing concentration → lower ratio.</p>
+    </div>`;
+
+    // --- Summary badges ---
+    html += `<div class="card">
+      <h2>Ratio constancy (the key test)</h2>
+      <p>
+        <span class="badge ${cvCurve < 0.15 ? 'badge-ok' : 'badge-warn'}">CURVE CV=${cvCurve.toFixed(4)}</span>
+        <span class="badge ${cvNocurve < 0.05 ? 'badge-ok' : 'badge-warn'}">NOCURVE CV=${cvNocurve.toFixed(4)}</span>
+      </p>
+      <div style="margin-top:8px">
+        <span class="stat"><span class="stat-label">Curve ratio</span><br><span class="stat-val">${meanCurve.toFixed(3)} ± ${d.curve_ratio_stats.std.toFixed(3)}</span></span>
+        <span class="stat"><span class="stat-label">Nocurve ratio</span><br><span class="stat-val">${meanNocurve.toFixed(3)} ± ${d.nocurve_ratio_stats.std.toFixed(3)}</span></span>
+        <span class="stat"><span class="stat-label">Determinism</span><br><span class="stat-val">${d.determinism.deterministic ? '✓' : '✗'}</span></span>
+      </div>
+    </div>`;
+
+    // --- Per-run table ---
+    html += `<div class="card">
+      <h2>Per-run results</h2>
+      <table>
+        <tr><th>n</th><th>decay</th><th>tag</th><th>fill%</th><th>dep/s</th><th>p_dep</th><th>n×p_dep</th><th>ratio</th><th>c_mean</th><th>frac_pos</th><th>n_surf</th></tr>`;
+    for (const r of runs) {
+      const cs = r.curvature_stats;
+      const pred = r.predicted_dep_rate;
+      html += `<tr>
+        <td class="mono">${r.n}</td>
+        <td class="mono">${r.decay}</td>
+        <td class="mono">${r.tag}</td>
+        <td class="mono">${r.fill_pct.toFixed(1)}</td>
+        <td class="mono">${r.late_deposits_per_step.toFixed(1)}</td>
+        <td class="mono">${cs.p_dep_mean.toFixed(4)}</td>
+        <td class="mono">${pred.toFixed(1)}</td>
+        <td class="mono" style="font-weight:bold">${r.actual_to_predicted_ratio.toFixed(4)}</td>
+        <td class="mono">${cs.c_mean.toFixed(6)}</td>
+        <td class="mono">${cs.frac_pos.toFixed(3)}</td>
+        <td class="mono">${cs.n_surface}</td>
+      </tr>`;
+    }
+    html += `</table></div>`;
+
+    // --- Ratio vs fill scatter plot ---
+    html += `<div class="card">
+      <h2>Ratio vs fill — the routing concentration factor</h2>
+      <canvas id="ratioChart" width="600" height="300"></canvas>
+    </div>`;
+
+    // --- p_dep_mean vs fill scatter ---
+    html += `<div class="card">
+      <h2>p_dep_mean vs fill — curvature distribution tightens with fill</h2>
+      <canvas id="pdepChart" width="600" height="300"></canvas>
+    </div>`;
+
+    // --- Deposit rate: actual vs predicted ---
+    html += `<div class="card">
+      <h2>Deposit rate: actual vs n×p_dep_mean (curve only)</h2>
+      <canvas id="depChart" width="600" height="300"></canvas>
+    </div>`;
+
+    app.innerHTML = html;
+
+    // --- Canvas: ratio vs fill ---
+    const c1 = document.getElementById('ratioChart');
+    const ctx1 = c1.getContext('2d');
+    drawScatter(ctx1, 600, 300, curveRuns, 'fill_pct', 'actual_to_predicted_ratio',
+                'Fill %', 'Ratio (actual / n×p_dep)', '#58a6ff',
+                [{data: nocurveRuns, color: '#8b949e', label: 'nocurve'}]);
+
+    // --- Canvas: p_dep_mean vs fill ---
+    const c2 = document.getElementById('pdepChart');
+    const ctx2 = c2.getContext('2d');
+    drawScatter(ctx2, 600, 300, curveRuns, 'fill_pct', 'curvature_stats.p_dep_mean',
+                'Fill %', 'p_dep_mean', '#3fb950',
+                [{data: nocurveRuns, color: '#8b949e', label: 'nocurve'}]);
+
+    // --- Canvas: deposit rate ---
+    const c3 = document.getElementById('depChart');
+    const ctx3 = c3.getContext('2d');
+    drawDepChart(ctx3, 600, 300, curveRuns);
+
+    function drawScatter(ctx, w, h, data, xKey, yKey, xLabel, yLabel, color, extra) {
+      ctx.fillStyle = '#0d1117';
+      ctx.fillRect(0, 0, w, h);
+      const padL = 60, padB = 40, padT = 20, padR = 20;
+      const pw = w - padL - padR, ph = h - padB - padT;
+
+      // Axes
+      ctx.strokeStyle = '#30363d';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph);
+      ctx.stroke();
+
+      // Labels
+      ctx.fillStyle = '#8b949e';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(xLabel, padL + pw/2, h - 10);
+      ctx.save();
+      ctx.translate(15, padT + ph/2);
+      ctx.rotate(-Math.PI/2);
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+
+      // Get ranges
+      const allData = [data, ...extra.map(e => e.data)];
+      let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+      for (const arr of allData) {
+        for (const r of arr) {
+          const xv = xKey.includes('.') ? r[xKey.split('.')[0]][xKey.split('.')[1]] : r[xKey];
+          const yv = yKey.includes('.') ? r[yKey.split('.')[0]][yKey.split('.')[1]] : r[yKey];
+          xMin = Math.min(xMin, xv); xMax = Math.max(xMax, xv);
+          yMin = Math.min(yMin, yv); yMax = Math.max(yMax, yv);
+        }
+      }
+      xMin = Math.floor(xMin - 2); xMax = Math.ceil(xMax + 2);
+      yMin = Math.floor(yMin * 0.9 * 100) / 100; yMax = Math.ceil(yMax * 1.1 * 100) / 100;
+
+      // Grid
+      ctx.fillStyle = '#8b949e';
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'right';
+      for (let yv = yMin; yv <= yMax; yv += (yMax - yMin) / 5) {
+        const py = padT + ph - (yv - yMin) / (yMax - yMin) * ph;
+        ctx.fillText(yv.toFixed(2), padL - 4, py + 3);
+        ctx.strokeStyle = '#21262d';
+        ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + pw, py); ctx.stroke();
+      }
+      ctx.textAlign = 'center';
+      for (let xv = xMin; xv <= xMax; xv += 20) {
+        const px = padL + (xv - xMin) / (xMax - xMin) * pw;
+        ctx.fillText(xv, px, padT + ph + 12);
+      }
+
+      // Plot data
+      function plot(arr, col) {
+        ctx.fillStyle = col;
+        for (const r of arr) {
+          const xv = xKey.includes('.') ? r[xKey.split('.')[0]][xKey.split('.')[1]] : r[xKey];
+          const yv = yKey.includes('.') ? r[yKey.split('.')[0]][yKey.split('.')[1]] : r[yKey];
+          const px = padL + (xv - xMin) / (xMax - xMin) * pw;
+          const py = padT + ph - (yv - yMin) / (yMax - yMin) * ph;
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+      }
+      plot(data, color);
+      for (const e of extra) plot(e.data, e.color);
+
+      // Legend
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'left';
+      let ly = padT + 10;
+      ctx.fillStyle = color; ctx.fillRect(padL + pw - 80, ly, 8, 8);
+      ctx.fillStyle = '#c9d1d9'; ctx.fillText('curve', padL + pw - 68, ly + 7);
+      ly += 14;
+      for (const e of extra) {
+        ctx.fillStyle = e.color; ctx.fillRect(padL + pw - 80, ly, 8, 8);
+        ctx.fillStyle = '#c9d1d9'; ctx.fillText(e.label, padL + pw - 68, ly + 7);
+        ly += 14;
+      }
+    }
+
+    function drawDepChart(ctx, w, h, data) {
+      ctx.fillStyle = '#0d1117';
+      ctx.fillRect(0, 0, w, h);
+      const padL = 60, padB = 40, padT = 20, padR = 60;
+      const pw = w - padL - padR, ph = h - padB - padT;
+
+      ctx.strokeStyle = '#30363d';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph);
+      ctx.stroke();
+
+      ctx.fillStyle = '#8b949e';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('n×p_dep_mean (predicted)', padL + pw/2, h - 10);
+      ctx.save();
+      ctx.translate(15, padT + ph/2);
+      ctx.rotate(-Math.PI/2);
+      ctx.fillText('Actual deposits/step', 0, 0);
+      ctx.restore();
+
+      let xMin = 0, xMax = 0, yMin = 0, yMax = 0;
+      for (const r of data) {
+        xMax = Math.max(xMax, r.predicted_dep_rate);
+        yMax = Math.max(yMax, r.late_deposits_per_step);
+      }
+      xMax = Math.ceil(xMax / 50) * 50;
+      yMax = Math.ceil(yMax / 100) * 100;
+
+      // y = x line (perfect prediction with ratio=1)
+      ctx.strokeStyle = '#30363d';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      const x0 = padL, y0 = padT + ph;
+      const x1 = padL + (xMax - xMin) / (xMax - xMin) * pw;
+      const y1 = padT + ph - (yMax - yMin) / (yMax - yMin) * ph;
+      ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // y = 2x line (ratio=2)
+      ctx.strokeStyle = '#d29922';
+      ctx.setLineDash([2, 4]);
+      const y2 = padT + ph - (2 * xMax - yMin) / (yMax - yMin) * ph;
+      if (y2 > padT) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(padL + pw, Math.max(padT, y2));
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Points
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'right';
+      for (let yv = 0; yv <= yMax; yv += 100) {
+        const py = padT + ph - (yv - yMin) / (yMax - yMin) * ph;
+        ctx.fillText(yv, padL - 4, py + 3);
+      }
+      ctx.textAlign = 'center';
+      for (let xv = 0; xv <= xMax; xv += 100) {
+        const px = padL + (xv - xMin) / (xMax - xMin) * pw;
+        ctx.fillText(xv, px, padT + ph + 12);
+      }
+
+      // Colors by n
+      const colors = {500: '#58a6ff', 1500: '#3fb950', 2500: '#f0883e'};
+      for (const r of data) {
+        const px = padL + (r.predicted_dep_rate - xMin) / (xMax - xMin) * pw;
+        const py = padT + ph - (r.late_deposits_per_step - yMin) / (yMax - yMin) * ph;
+        ctx.fillStyle = colors[r.n] || '#c9d1d9';
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+
+      // Legend
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'left';
+      let ly = padT + 10;
+      for (const [nv, col] of Object.entries(colors)) {
+        ctx.fillStyle = col; ctx.fillRect(padL + pw - 60, ly, 8, 8);
+        ctx.fillStyle = '#c9d1d9'; ctx.fillText(`n=${nv}`, padL + pw - 48, ly + 7);
+        ly += 14;
+      }
+      ctx.fillStyle = '#d29922'; ctx.fillText('y=2x (ratio=2)', padL + pw - 60, ly + 7);
+    }
+  })
+  .catch(e => {
+    document.getElementById('app').innerHTML = '<p style="color:#f85149">Error loading data: ' + e.message + '</p>';
+  });
+</script>
+</body>
+</html>

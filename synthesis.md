@@ -2466,3 +2466,21 @@ The focal bias (exogenous fixed home center) produces perfect composition (cf=1.
 This is the two-wire principle's 17th member: the exogenous wire and the endogenous wire are NOT independent. The endogenous signal (attraction to own-ID material) overrides the exogenous reference (focal home center) whenever material is present — which is always, since deposits create material everywhere in the home region. So the hybrid degrades to the endogenous case, not the exogenous one. The exogenous reference is irreducible: adding endogenous concentration does not help, it actively undermines the compact spatial arrangement.
 
 Cross-domain: this connects to the distinction between top-down (exogenous) and bottom-up (endogenous) patterning in developmental biology. Top-down signals (morphogen gradients from fixed sources) provide positional information that bottom-up self-organization cannot replicate — the positional information is irreducible because endogenous feedback creates multiple centers instead of one. The hybrid test shows that adding bottom-up concentration to a top-down reference does not improve the reference; it breaks it. This is the same lesson as the Heisenberg trade-off (Session 40): a signal cannot be simultaneously exogenous (independent of system state) and shaped by system state. The endogenous attraction IS shaped by system state, so it cannot coexist with the exogenous reference without overriding it.
+
+---
+
+## 2026-12-07 — Session 132 (the routing concentration factor — 83rd mechanism)
+
+### The routing concentration factor ↔ instructive signal amplification
+
+Session 129's 80th mechanism: curvature routes deposits to the surface (∝ √n), converting fill from ∝ n^1.0 to ∝ n^0.28. Session 130's 81st mechanism: regularization scales with derivative order. Can the curvature distribution at steady state predict the deposit rate — replacing the phenomenological power law (fill ∝ n^0.28 / √decay) with a first-principles derivation?
+
+**The 83rd mechanism: the routing concentration factor.** The curvature distribution (surface-mean p_dep) predicts the deposit rate up to a multiplicative routing concentration factor of ~2.04 (CV=0.088). The factor is > 1 because the curvature routing sends loaded termites to high-curvature (high p_dep) locations — the effective p_dep is ~2× the surface average. The no-curvature control has ratio ≈ 0.97 (CV=0.017), confirming the loading fraction is constant. The factor weakly decreases with fill (2.31 at 30% fill → 1.88 at 93% fill) because the curvature becomes more uniform at higher fill → less routing concentration.
+
+**Cross-domain: instructive signal amplification.** The routing concentration factor is the instructive signal's "specificity premium" — it concentrates the effect where it matters (high-curvature surface), rather than spreading it uniformly (permissive signal). In developmental biology, instructive signals (morphogen gradients) specify cell fate at specific locations AND amplify the effect above what a uniform permissive signal would achieve. In signal processing, matched filtering amplifies the signal-to-noise ratio by concentrating on the signal's spatial structure. In chemotaxis, Gelimson & Golestanian (2015) show the chemotactic drift amplifies the colony's growth rate above the diffusive baseline — the amplification factor is the chemotactic strength, analogous to our routing concentration factor.
+
+The 80th mechanism's "surface ∝ √n" is the macroscopic expression; the 83rd is the microscopic mechanism: the curvature channel routes deposits to the surface AND amplifies the rate by ~2× through routing concentration. The fill power law (n^0.28) encodes both the surface-to-volume ratio (√n / n = 1/√n → sublinear) and the routing concentration (2× amplification). The deposit rate is:
+
+  deposits/step ≈ 2.04 × n × E[p_dep | on_surface]
+
+where the 2.04× factor is the routing concentration (instructive signal amplification) and E[p_dep | on_surface] is the surface-averaged deposit probability (the curvature distribution).

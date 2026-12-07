@@ -3789,15 +3789,20 @@ to compare.
      `output/net_deposit_rate.json`, `net_deposit_rate_viz.html`.
 
 312. **Can the deposit rate be derived from the local curvature
-     distribution?** — The 74th mechanism: the deposit rate is f(shape, n,
-     decay), not f(fill). The shape is the local curvature profile of the
-     structure. The curvature channel routes deposits to concavities (high
-     curvature) and excavates at convexities (low curvature). The deposit rate
-     is the integral of p_dep(curvature) over the surface, which depends on the
-     curvature distribution — which changes with fill. Can the curvature
-     distribution be measured at each (n, decay) and used to predict the
-     deposit rate? This would be a first-principles derivation that replaces
-     the phenomenological power law.
+     distribution?** — DONE (Session 132).
+     The curvature distribution (surface-mean p_dep) predicts the deposit
+     rate up to a multiplicative routing concentration factor of ~2.04
+     (CV=0.088). The 83rd mechanism: loaded termites are routed to
+     high-curvature (high p_dep) locations — the effective p_dep is ~2×
+     the surface average. The no-curvature control has ratio ≈ 0.97
+     (CV=0.017), confirming the loading fraction is constant. The factor
+     weakly decreases with fill (2.31 at 30% → 1.88 at 93%) because the
+     curvature becomes more uniform at higher fill. The deposit rate is
+     deposits/step ≈ 2.04 × n × E[p_dep | on_surface]. See
+     `curvature_distribution.py`, `output/curvature_distribution.json`,
+     `curvature_distribution_viz.html`. Determinism verified. NEXT: can
+     the routing concentration factor be predicted from the curvature
+     contrast (std/mean)? Is the 2× factor constant across grid sizes?
 
 ## From Session 127 (2026-12-02)
 
@@ -3898,3 +3903,41 @@ to compare.
      the curvature channel converts linear n-dependence (α≈1.0) into sublinear
      (α≈0.28) by routing deposits to the surface (∝ √n) instead of the total
      area (∝ n). See `nocurve_sign_reversal.py`.
+
+## From Session 132 (2026-12-07)
+
+319. **Can the routing concentration factor be predicted from the
+     curvature contrast?** — The 83rd mechanism found the routing
+     concentration factor is ~2.04 (CV=0.088) but weakly fill-dependent
+     (2.31 at 30% fill → 1.88 at 93%). The fill-dependence suggests the
+     factor correlates with the curvature contrast (std/mean of the
+     curvature distribution over surface cells). At low fill, the
+     curvature has high contrast (sharp boundaries) → strong routing →
+     high concentration. At high fill, the curvature is uniform → weak
+     routing → low concentration. Test: measure the curvature std/mean
+     at each (n, decay) and check if the ratio correlates with it. If
+     ratio ∝ 1 + k × (c_std/|c_mean|), the factor is predicted from
+     the curvature distribution alone. Cheap: re-derive from the
+     existing JSON.
+
+320. **Is the 2× routing concentration factor constant across grid
+     sizes?** — The 83rd mechanism was measured at 160×160. The
+     absolute-spatial-scale principle (Session 85) predicts the factor
+     might shift at different grid sizes (the routing effectiveness
+     depends on the structure-to-grid ratio). Test: re-run at 80×80
+     and 320×320 at matched density. If the factor is grid-size-
+     independent, it's a property of the curvature channel's routing
+     dynamics. If it shifts, it encodes the structure-to-grid ratio.
+
+321. **Does the routing concentration factor connect to Gelimson &
+     Golestanian's chemotactic amplification?** — G&G (2015) show the
+     chemotactic drift amplifies the colony growth rate above the
+     diffusive baseline by a factor related to the chemotactic strength.
+     Our 83rd mechanism (the ~2× routing concentration) may be the
+     stigmergic analog: the curvature routing amplifies the deposit
+     rate above the permissive baseline (focal bias alone) by a factor
+     related to the routing strength (curve_follow × deposit_gain).
+     Test: sweep curve_follow and deposit_gain and check if the
+     routing concentration factor scales with their product. If so,
+     the 83rd mechanism IS the stigmergic analog of G&G's chemotactic
+     amplification.
