@@ -3907,27 +3907,35 @@ to compare.
 ## From Session 132 (2026-12-07)
 
 319. **Can the routing concentration factor be predicted from the
-     curvature contrast?** — The 83rd mechanism found the routing
-     concentration factor is ~2.04 (CV=0.088) but weakly fill-dependent
-     (2.31 at 30% fill → 1.88 at 93%). The fill-dependence suggests the
-     factor correlates with the curvature contrast (std/mean of the
-     curvature distribution over surface cells). At low fill, the
-     curvature has high contrast (sharp boundaries) → strong routing →
-     high concentration. At high fill, the curvature is uniform → weak
-     routing → low concentration. Test: measure the curvature std/mean
-     at each (n, decay) and check if the ratio correlates with it. If
-     ratio ∝ 1 + k × (c_std/|c_mean|), the factor is predicted from
-     the curvature distribution alone. Cheap: re-derive from the
-     existing JSON.
+     curvature contrast?** — DONE (Session 133).
+     The routing concentration factor is predicted by the **CV of the
+     deposit probability distribution** (pdep_cv = p_dep_std/p_dep_mean)
+     with Pearson r = +0.9913 (R² = 0.9827): ratio = 1.185×pdep_cv + 0.176.
+     Partial correlation controlling for fill: r = +0.9140. The naive
+     curvature contrast (c_std/|c_mean|) does NOT predict (r = -0.44,
+     degenerate at high fill where c_mean → 0). The 84th mechanism: the
+     right measure of "curvature contrast" is the relative spread of the
+     deposit probability (pdep_cv), not the absolute curvature contrast.
+     Methodology lesson: a contrast measure that degenerates (c_std/|c_mean|
+     → ∞ when c_mean → 0) cannot predict a bounded quantity. See
+     `routing_concentration_analysis.py`,
+     `output/routing_concentration_analysis.json`,
+     `routing_concentration_viz.html`.
 
 320. **Is the 2× routing concentration factor constant across grid
-     sizes?** — The 83rd mechanism was measured at 160×160. The
-     absolute-spatial-scale principle (Session 85) predicts the factor
-     might shift at different grid sizes (the routing effectiveness
-     depends on the structure-to-grid ratio). Test: re-run at 80×80
-     and 320×320 at matched density. If the factor is grid-size-
-     independent, it's a property of the curvature channel's routing
-     dynamics. If it shifts, it encodes the structure-to-grid ratio.
+     sizes?** — DONE (Session 133).
+     Approximately yes. Per-grid mean ratios: 80×80 = 1.91 (CV=0.14),
+     160×160 = 2.04 (CV=0.09), 320×320 = 1.92 (CV=0.07). At matched fill,
+     pdep_cv values are similar across grids, and the ratios are in the
+     same range (2.0–2.3 at low fill). The 85th mechanism: the
+     pdep_cv → ratio relationship is approximately grid-size-independent
+     (local Moore-neighborhood routing is scale-invariant) with a small
+     grid-size-dependent offset (~0.1–0.2) from the absolute-spatial-scale
+     principle. The 160×160 fit predicts the 80×80 low-fill ratio but
+     overestimates the 320×320 by ~0.17. Determinism verified (320×320).
+     See `routing_concentration_analysis.py`,
+     `output/routing_concentration_analysis.json`,
+     `routing_concentration_viz.html`.
 
 321. **Does the routing concentration factor connect to Gelimson &
      Golestanian's chemotactic amplification?** — G&G (2015) show the

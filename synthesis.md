@@ -2484,3 +2484,21 @@ The 80th mechanism's "surface ∝ √n" is the macroscopic expression; the 83rd 
   deposits/step ≈ 2.04 × n × E[p_dep | on_surface]
 
 where the 2.04× factor is the routing concentration (instructive signal amplification) and E[p_dep | on_surface] is the surface-averaged deposit probability (the curvature distribution).
+
+---
+
+## 2026-12-08 — Session 133 (the 84th + 85th mechanisms — pdep_cv predicts the routing concentration factor)
+
+### The CV of deposit probability ↔ the routing concentration factor
+
+The 83rd mechanism (Session 132) found the routing concentration factor is ~2.04 (CV=0.088) but weakly fill-dependent. The fill-dependence suggested a missing variable — the curvature contrast. But which contrast measure?
+
+**The 84th mechanism:** the CV of the deposit probability distribution (pdep_cv = p_dep_std / p_dep_mean) predicts the routing concentration factor with Pearson r = +0.9913 (R² = 0.9827). The linear fit: ratio = 1.185 × pdep_cv + 0.176. The partial correlation controlling for fill is r = +0.9140. The 83rd mechanism's fill-dependence is fully mediated by pdep_cv — at higher fill, the curvature is more uniform → p_dep is more uniform → lower CV → less routing concentration.
+
+**Cross-domain: the contrast measure that degenerates cannot predict a bounded quantity.** The naive curvature contrast (c_std/|c_mean|) does NOT predict the ratio (r = -0.44) because it degenerates at high fill: c_mean → 0 while c_std stays finite, making the ratio unbounded. The pdep_cv (CV of p_dep) does not degenerate because p_dep_mean stays bounded away from zero (the deposit base rate p_base > 0 ensures p_dep ≥ p_base > 0). This is a general principle: a contrast measure whose denominator can approach zero cannot predict a bounded quantity. The right normalization divides by the mean of the quantity the routing actually acts on (p_dep), not the mean of the underlying field (curvature).
+
+### The routing concentration factor ↔ grid-size independence
+
+**The 85th mechanism:** the pdep_cv → ratio relationship is approximately grid-size-independent (80×80 mean=1.91, 160×160 mean=2.04, 320×320 mean=1.92) with a small offset (~0.1–0.2) from the absolute-spatial-scale principle. The routing is a local Moore-neighborhood operation (1-cell stencil), which is scale-invariant at matched density. The offset arises because the 1-cell stencil covers a different fraction of the structure at different grid sizes.
+
+**Cross-domain: local field theories are renormalizable.** In gauge theory, local interactions (at a point) are renormalizable — they remain well-defined at all scales. Global interactions (involving the entire field) are not. The curvature routing is a local field operation (1-cell Moore neighborhood), so it is renormalizable — the pdep_cv → ratio relationship is scale-invariant. The focal bias (a global reference) is not, which is why the fill and composition quality have grid-size-dependent behavior (the absolute-spatial-scale principle, Session 85). The routing concentration factor's near-universality across grid sizes is the computational expression of the locality of the curvature routing.

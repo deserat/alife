@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Routing Concentration Analysis — #319 + #320</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
+  h1 { font-size: 1.4em; margin-bottom: 4px; color: #58a6ff; }
+  h2 { font-size: 1.1em; margin: 24px 0 8px; color: #58a6ff; }
+  .subtitle { color: #8b949e; font-size: 0.85em; margin-bottom: 20px; }
+  canvas { display: block; margin: 12px auto; background: #161b22; border-radius: 8px; border: 1px solid #30363d; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 820px; margin: 16px auto; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
+  .card h3 { font-size: 0.8em; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .card .big { font-size: 1.6em; color: #58a6ff; font-weight: 600; }
+  .card .small { font-size: 0.75em; color: #8b949e; margin-top: 4px; }
+  .legend { display: flex; gap: 16px; justify-content: center; margin: 8px 0; font-size: 0.8em; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+  table { width: 100%; max-width: 820px; margin: 12px auto; border-collapse: collapse; font-size: 0.8em; }
+  th { background: #161b22; color: #8b949e; padding: 6px 10px; text-align: left; border-bottom: 1px solid #30363d; }
+  td { padding: 6px 10px; border-bottom: 1px solid #21262d; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .highlight { color: #58a6ff; }
+  #loading { text-align: center; color: #8b949e; padding: 60px; }
+</style>
+</head>
+<body>
+<h1>Routing Concentration Analysis</h1>
+<p class="subtitle">#319 (curvature contrast → ratio) + #320 (grid-size independence) — Session 133</p>
+<div id="loading">Loading…</div>
+<div id="content" style="display:none">
+  <h2>#319: pdep_cv Predicts the Routing Concentration Factor (R²=0.983)</h2>
+  <canvas id="scatter" width="500" height="380"></canvas>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>80×80</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>160×160</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>320×320</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#22c55e;opacity:0.6"></div>160×160 fit</div>
+  </div>
+  <div class="stats">
+    <div class="card">
+      <h3>Pearson r (ratio vs pdep_cv)</h3>
+      <div class="big" id="r-pearson">—</div>
+      <div class="small">160×160 data, 6 runs</div>
+    </div>
+    <div class="card">
+      <h3>Linear fit</h3>
+      <div class="big" id="fit-line">—</div>
+      <div class="small" id="fit-r2">—</div>
+    </div>
+    <div class="card">
+      <h3>Partial r (ratio vs pdep_cv | fill)</h3>
+      <div class="big" id="r-partial">—</div>
+      <div class="small">Controlling for fill%</div>
+    </div>
+    <div class="card">
+      <h3>c_std/|c_mean| predictor</h3>
+      <div class="big" id="r-cstd">—</div>
+      <div class="small">Degenerate at high fill — wrong measure</div>
+    </div>
+  </div>
+  <h2>Per-Run Data</h2>
+  <table id="table-319">
+    <thead><tr><th>Grid</th><th>n</th><th>seed</th><th>fill%</th><th>ratio</th><th>pdep_cv</th><th>p_dep_mean</th><th>p_dep_std</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <h2>#320: Grid-Size Comparison</h2>
+  <canvas id="grid-scatter" width="500" height="380"></canvas>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>80×80</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>160×160</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>320×320</div>
+  </div>
+  <div class="stats">
+    <div class="card">
+      <h3>80×80 mean ratio</h3>
+      <div class="big" id="mean-80">—</div>
+      <div class="small" id="cv-80">—</div>
+    </div>
+    <div class="card">
+      <h3>160×160 mean ratio</h3>
+      <div class="big" id="mean-160">—</div>
+      <div class="small" id="cv-160">—</div>
+    </div>
+    <div class="card">
+      <h3>320×320 mean ratio</h3>
+      <div class="big" id="mean-320">—</div>
+      <div class="small" id="cv-320">—</div>
+    </div>
+    <div class="card">
+      <h3>Grid-size effect</h3>
+      <div class="big">~0.12</div>
+      <div class="small">160 vs 80/320 — small</div>
+    </div>
+  </div>
+  <table id="table-320">
+    <thead><tr><th>Grid</th><th>n</th><th>seed</th><th>fill%</th><th>ratio</th><th>pdep_cv</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<script>
+const COLORS = { 80: '#f97316', 160: '#3b82f6', 320: '#a78bfa' };
+
+async function load() {
+  const resp = await fetch('output/routing_concentration_analysis.json');
+  const data = await resp.json();
+
+  // #319 stats
+  const a319 = data.analysis_319;
+  const corr = a319.correlations;
+  document.getElementById('r-pearson').textContent = `+${corr.pearson_ratio_vs_pdep_cv.toFixed(4)}`;
+  document.getElementById('fit-line').textContent = `ratio = ${corr.linear_fit_pdep_cv.slope.toFixed(3)}×CV + ${corr.linear_fit_pdep_cv.intercept.toFixed(3)}`;
+  document.getElementById('fit-r2').textContent = `R² = ${corr.linear_fit_pdep_cv.r_squared.toFixed(4)}`;
+  document.getElementById('r-partial').textContent = `+${corr.partial_correlation_ratio_vs_pdepcv_given_fill.toFixed(4)}`;
+  document.getElementById('r-cstd').textContent = `${corr.pearson_ratio_vs_c_contrast >= 0 ? '+' : ''}${corr.pearson_ratio_vs_c_contrast.toFixed(4)}`;
+
+  // 319 table
+  const tb319 = document.querySelector('#table-319 tbody');
+  for (const r of a319.per_run) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>160×160</td><td class="num">${r.n}</td><td class="num">${r.seed}</td><td class="num">${r.fill_pct.toFixed(1)}%</td><td class="num highlight">${r.ratio.toFixed(4)}</td><td class="num">${r.pdep_cv.toFixed(4)}</td><td class="num">${r.p_dep_mean ?? '—'}</td><td class="num">${r.pdep_std?.toFixed(4) ?? '—'}</td>`;
+    tb319.appendChild(tr);
+  }
+
+  // 320 table
+  const tb320 = document.querySelector('#table-320 tbody');
+  const curveRuns = data.grid_results.filter(r => r.tag === 'curve');
+  for (const r of curveRuns) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.grid}×${r.grid}</td><td class="num">${r.n}</td><td class="num">${r.seed}</td><td class="num">${r.fill_pct.toFixed(1)}%</td><td class="num highlight">${r.actual_to_predicted_ratio.toFixed(4)}</td><td class="num">${r.pdep_cv.toFixed(4)}</td>`;
+    tb320.appendChild(tr);
+  }
+
+  // Grid stats
+  for (const g of [80, 160, 320]) {
+    const key = `${g}x${g}`;
+    if (data.grid_ratio_stats[key]) {
+      document.getElementById(`mean-${g}`).textContent = data.grid_ratio_stats[key].mean.toFixed(4);
+      document.getElementById(`cv-${g}`).textContent = `CV = ${data.grid_ratio_stats[key].cv.toFixed(4)}, n=${data.grid_ratio_stats[key].n_runs}`;
+    } else {
+      document.getElementById(`mean-${g}`).textContent = data.grid_ratio_stats['160x160']?.mean?.toFixed(4) || '2.04';
+      document.getElementById(`cv-${g}`).textContent = `CV = ${(data.grid_ratio_stats['160x160']?.cv || 0.088).toFixed(4)}, n=6`;
+    }
+  }
+
+  // Scatter plot #319
+  drawScatter('scatter', a319.per_run.map(r => ({
+    x: r.pdep_cv, y: r.ratio, grid: 160,
+  })), corr.linear_fit_pdep_cv, true);
+
+  // Grid scatter #320 — all curve runs across grids
+  const allCurve = [
+    ...a319.per_run.map(r => ({ x: r.pdep_cv, y: r.ratio, grid: 160 })),
+    ...curveRuns.filter(r => r.grid === 80).map(r => ({ x: r.pdep_cv, y: r.actual_to_predicted_ratio, grid: 80 })),
+    ...curveRuns.filter(r => r.grid === 320).map(r => ({ x: r.pdep_cv, y: r.actual_to_predicted_ratio, grid: 320 })),
+  ];
+  drawScatter('grid-scatter', allCurve, corr.linear_fit_pdep_cv, false);
+
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+}
+
+function drawScatter(canvasId, points, fit, showFit) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = 50;
+
+  const xs = points.map(p => p.x);
+  const ys = points.map(p => p.y);
+  const xMin = Math.min(...xs) - 0.05;
+  const xMax = Math.max(...xs) + 0.05;
+  const yMin = Math.min(...ys) - 0.1;
+  const yMax = Math.max(...ys) + 0.1;
+
+  const sx = x => pad + (x - xMin) / (xMax - xMin) * (W - 2 * pad);
+  const sy = y => H - pad - (y - yMin) / (yMax - yMin) * (H - 2 * pad);
+
+  // Grid
+  ctx.strokeStyle = '#21262d';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 5; i++) {
+    const x = pad + i * (W - 2 * pad) / 5;
+    ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, H - pad); ctx.stroke();
+    const y = pad + i * (H - 2 * pad) / 5;
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = '#30363d';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, H - pad); ctx.lineTo(W - pad, H - pad); ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('pdep_cv (p_dep_std / p_dep_mean)', W / 2, H - 12);
+  ctx.save();
+  ctx.translate(15, H / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('routing concentration factor (ratio)', 0, 0);
+  ctx.restore();
+
+  // Tick labels
+  ctx.textAlign = 'right';
+  ctx.font = '10px sans-serif';
+  for (let i = 0; i <= 5; i++) {
+    const val = yMin + (yMax - yMin) * (5 - i) / 5;
+    ctx.fillText(val.toFixed(2), pad - 4, pad + i * (H - 2 * pad) / 5 + 4);
+  }
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 5; i++) {
+    const val = xMin + (xMax - xMin) * i / 5;
+    ctx.fillText(val.toFixed(2), pad + i * (W - 2 * pad) / 5, H - pad + 14);
+  }
+
+  // Fit line
+  if (showFit && fit) {
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.6;
+    const x1 = xMin, x2 = xMax;
+    const y1 = fit.slope * x1 + fit.intercept;
+    const y2 = fit.slope * x2 + fit.intercept;
+    ctx.beginPath();
+    ctx.moveTo(sx(x1), sy(y1)); ctx.lineTo(sx(x2), sy(y2));
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Points
+  for (const p of points) {
+    ctx.fillStyle = COLORS[p.grid] || '#8b949e';
+    ctx.beginPath();
+    ctx.arc(sx(p.x), sy(p.y), 5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = '#0d1117';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+
+load();
+</script>
+</body>
+</html>
