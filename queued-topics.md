@@ -3938,14 +3938,18 @@ to compare.
      `routing_concentration_viz.html`.
 
 321. **Does the routing concentration factor connect to Gelimson &
-     Golestanian's chemotactic amplification?** — G&G (2015) show the
-     chemotactic drift amplifies the colony growth rate above the
-     diffusive baseline by a factor related to the chemotactic strength.
-     Our 83rd mechanism (the ~2× routing concentration) may be the
-     stigmergic analog: the curvature routing amplifies the deposit
-     rate above the permissive baseline (focal bias alone) by a factor
-     related to the routing strength (curve_follow × deposit_gain).
-     Test: sweep curve_follow and deposit_gain and check if the
-     routing concentration factor scales with their product. If so,
-     the 83rd mechanism IS the stigmergic analog of G&G's chemotactic
-     amplification.
+     Golestanian's chemotactic amplification?** — DONE (Session 134).
+     FALSIFIED in its simple form. The routing concentration factor
+     does NOT scale with curve_follow × deposit_gain (r = +0.40,
+     partial r|fill = +0.05). The 86th mechanism: the factor has TWO
+     components — passive spatial overlap (~2×, from the focal bias
+     concentrating termites near the structure's high-p_dep boundary,
+     present at cf=0) + active curvature routing (0–1.5× additional,
+     from cf > 0). The G&G dynamical phase transition analogy (Session
+     100, #255) still holds — it's the amplification mechanism that
+     doesn't scale as G&G predicted. The 84th mechanism (pdep_cv
+     predicts ratio, r=+0.9913) still holds — the mechanism is "spatial
+     overlap amplification," not "chemotactic amplification." See
+     `chemotactic_amplification_sweep.py`,
+     `output/chemotactic_amplification.json`,
+     `chemotactic_amplification_viz.html`.

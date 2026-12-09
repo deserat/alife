@@ -2502,3 +2502,19 @@ The 83rd mechanism (Session 132) found the routing concentration factor is ~2.04
 **The 85th mechanism:** the pdep_cv → ratio relationship is approximately grid-size-independent (80×80 mean=1.91, 160×160 mean=2.04, 320×320 mean=1.92) with a small offset (~0.1–0.2) from the absolute-spatial-scale principle. The routing is a local Moore-neighborhood operation (1-cell stencil), which is scale-invariant at matched density. The offset arises because the 1-cell stencil covers a different fraction of the structure at different grid sizes.
 
 **Cross-domain: local field theories are renormalizable.** In gauge theory, local interactions (at a point) are renormalizable — they remain well-defined at all scales. Global interactions (involving the entire field) are not. The curvature routing is a local field operation (1-cell Moore neighborhood), so it is renormalizable — the pdep_cv → ratio relationship is scale-invariant. The focal bias (a global reference) is not, which is why the fill and composition quality have grid-size-dependent behavior (the absolute-spatial-scale principle, Session 85). The routing concentration factor's near-universality across grid sizes is the computational expression of the locality of the curvature routing.
+
+---
+
+## 2026-12-09 — Session 134 (the 86th mechanism — passive vs active spatial amplification)
+
+### Spatial overlap amplification ↔ chemotactic amplification (G&G 2015)
+
+The routing concentration factor (~2×, the 83rd mechanism) was hypothesized to be the stigmergic analog of Gelimson & Golestanian's (2015) chemotactic amplification — the chemotactic drift amplifies colony growth above the diffusive baseline by a factor related to the chemotactic coupling strength. The G&G prediction: amplification = 1 + k × (coupling strength).
+
+**Falsified in its simple form.** Sweeping curve_follow (routing probability) × deposit_gain (p_dep sensitivity), the ratio does NOT scale with their product (r = +0.40, partial r|fill = +0.05). The amplification has two components:
+
+1. **Passive spatial overlap (~2×):** the focal bias concentrates loaded termites near the home center, where the structure is densest → highest curvature → highest p_dep. The spatial distribution of loaded termites overlaps with the spatial distribution of high p_dep, even without active routing (cf=0). The surface average E[p_dep|surface] underweights the boundary cells where loaded termites concentrate, so the effective p_dep > surface average → ratio > 1.
+
+2. **Active curvature routing (0–1.5× additional):** increasing cf adds to the ratio by directing loaded termites to the highest-curvature Moore neighbor. But this contribution depends on the spatial structure (fill) and pdep_cv, not on cf × dpg directly.
+
+**Cross-domain lesson:** G&G's framework assumes the amplification is from the chemotactic coupling (active). Our system shows the spatial structure creates a baseline amplification (passive overlap) that the active routing builds on. The G&G dynamical phase transition analogy (Session 100, #255) still holds — the 30th ceiling is the growth/suppression balance. It's the *amplification mechanism* that doesn't scale as G&G predicted. A spatial amplification factor can arise from the spatial structure alone, not just from active signal routing. Confounding passive and active amplification inflates the apparent coupling effect.

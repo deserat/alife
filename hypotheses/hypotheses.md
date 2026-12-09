@@ -2,8 +2,8 @@
 title: "Hypotheses"
 topic: "testable hypotheses for the multi-scale ALife composition project"
 status: active
-date: "2026-12-08"
-session: 133
+date: "2026-12-09"
+session: 134
 count: 11
 active: [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11]
 logs: ["logs/H1/", "logs/H2/", "logs/H3/", "logs/H4/", "logs/H5/", "logs/H6/", "logs/H7/", "logs/H8/", "logs/H9/", "logs/H10/", "logs/H11/"]
@@ -70,7 +70,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 
 **For an emergent structure to persist as a new actor at a higher scale, it must be autopoietic — it must maintain the network that constitutes it.** Self-maintenance is the persistence condition. Without it, emergent structures are transient patterns, not new actors.
 
-**Status:** Refined (Session 133). The 84th mechanism: the routing concentration factor is predicted by the CV of the deposit probability distribution (pdep_cv = p_dep_std/p_dep_mean) with Pearson r = +0.9913, R² = 0.9827 — ratio = 1.185×pdep_cv + 0.176. Partial correlation controlling for fill: r = +0.9140. The naive curvature contrast (c_std/|c_mean|) does NOT predict (r = -0.44, degenerate at high fill). The 85th mechanism: the pdep_cv → ratio relationship is approximately grid-size-independent (80×80 mean=1.91, 160×160 mean=2.04, 320×320 mean=1.92) with a small offset from the absolute-spatial-scale principle. Session 132: 83rd mechanism — routing concentration factor ~2.04 (CV=0.088), deposit rate ≈ 2.04 × n × E[p_dep | on_surface]. Session 131: 82nd mechanism — hybrid exogenous+endogenous signal strictly worse. Session 130: 81st mechanism — regularization scales with derivative order. Session 127: 77th — bias modulation not separable. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
+**Status:** Refined (Session 134). The 86th mechanism: the G&G chemotactic amplification analogy is FALSIFIED in its simple form (ratio ∝ cf × dpg; r = +0.40, partial r|fill = +0.05). The routing concentration factor has TWO components — passive spatial overlap (~2×, from focal bias concentrating termites near the structure's high-p_dep boundary, present at cf=0) + active curvature routing (0–1.5× additional, from cf > 0). The 84th mechanism: pdep_cv predicts the ratio (r = +0.9913, R² = 0.9827, ratio = 1.185×pdep_cv + 0.176; partial r|fill = +0.9140). The 85th: pdep_cv → ratio is approximately grid-size-independent (80×80=1.91, 160×160=2.04, 320×320=1.92). Session 132: 83rd — routing concentration factor ~2.04 (CV=0.088). Session 131: 82nd — hybrid exogenous+endogenous signal strictly worse. Session 130: 81st — regularization scales with derivative order. Session 127: 77th — bias modulation not separable. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
 
 **Log:** [logs/H5/](logs/H5/)
 
@@ -216,7 +216,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 | H2: ANT Translation | Unchanged | Theoretical, untested | [H2](logs/H2/) |
 | H3: Quasi-Object | Strengthened | Stigmergy literature support; Echo partial support | [H3](logs/H3/) |
 | H4: Dynamic Environment | Refined | Fitness landscape criticism supports this | [H4](logs/H4/) |
-| H5: Autopoiesis | Refined (S133) | 84th mechanism: pdep_cv (CV of deposit probability) predicts routing concentration factor (r=+0.9913, R²=0.9827); 85th: grid-size independent; 83rd: routing concentration ~2.04 (CV=0.088) | [H5](logs/H5/) |
+| H5: Autopoiesis | Refined (S134) | 86th mechanism: G&G amplification analogy falsified (r=+0.40, partial r|fill=+0.05); routing concentration = passive overlap (~2×, cf=0) + active routing (0–1.5×, cf>0); 84th: pdep_cv predicts ratio (r=+0.9913, R²=0.9827); 85th: grid-size-independent; 83rd: ~2.04× factor | [H5](logs/H5/) |
 | H6: Multi-Scale Autopoiesis | Refined (S77) | 12th member fully lost at n=11000–14000 (~84–99% fill): 1s l2=0/4; progressive loss, not sharp threshold | [H6](logs/H6/) |
 | H7: Trace→Actor Crossing | Refined ×67 (S115): H7 is a curvature-channel epiphenomenon, NOT the composition mechanism; perfect composition without H7 (focal-only: H7=0/4, cf=1.0); crossing requires curvature dynamics; fill cap saturation at n=15000; g* limit n≈14000; H7=4/4 all densities; L2=0/4; 30th persists; 43rd saturation at n≈14000 | [H7](logs/H7/) |
 | H8: Complexity Enables OEE | NEW | Kaznatcheev (2019), Wiser et al. (2013) | [H8](logs/H8/) |

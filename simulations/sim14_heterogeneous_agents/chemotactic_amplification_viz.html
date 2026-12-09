@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chemotactic Amplification Sweep — #321</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; padding: 20px; }
+  h1 { font-size: 1.4rem; margin-bottom: 4px; color: #e6edf3; }
+  .subtitle { color: #8b949e; font-size: 0.9rem; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1200px; }
+  .panel { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+  .panel h2 { font-size: 1.1rem; margin-bottom: 8px; color: #e6edf3; }
+  .panel p { font-size: 0.85rem; color: #8b949e; margin-bottom: 10px; line-height: 1.5; }
+  canvas { display: block; max-width: 100%; }
+  .stat { display: inline-block; margin-right: 16px; font-size: 0.8rem; }
+  .stat .label { color: #8b949e; }
+  .stat .val { color: #e6edf3; font-weight: 600; }
+  .findings { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-top: 20px; max-width: 1200px; }
+  .findings h2 { font-size: 1.1rem; margin-bottom: 10px; color: #e6edf3; }
+  .findings ul { list-style: none; padding-left: 0; }
+  .findings li { font-size: 0.85rem; color: #c9d1d9; margin-bottom: 6px; padding-left: 16px; position: relative; }
+  .findings li::before { content: "▸"; color: #f0883e; position: absolute; left: 0; }
+  .findings .falsified { color: #f85149; font-weight: 600; }
+  .findings .confirmed { color: #3fb950; font-weight: 600; }
+  .heatmap-label { font-size: 0.75rem; fill: #8b949e; text-anchor: middle; }
+  .heatmap-val { font-size: 0.7rem; fill: #e6edf3; text-anchor: middle; }
+  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h1>Chemotactic Amplification Sweep — Queued-Topic #321</h1>
+<div class="subtitle">Does the routing concentration factor (~2×) scale with curve_follow × deposit_gain? (G&G 2015 analog)</div>
+
+<div class="grid">
+  <div class="panel">
+    <h2>Ratio Heatmap (cf × dpg)</h2>
+    <p>Routing concentration factor = actual_deposits / (n × E[p_dep|surface]). At cf=0 (no routing), ratio > 2 — passive spatial overlap.</p>
+    <canvas id="heatmap" width="520" height="400"></canvas>
+  </div>
+
+  <div class="panel">
+    <h2>Ratio vs Product (cf × dpg)</h2>
+    <p>G&G prediction: ratio = 1 + k × (cf × dpg). Actual: r = +0.40, partial r|fill = +0.05 — falsified.</p>
+    <canvas id="scatter" width="520" height="400"></canvas>
+  </div>
+
+  <div class="panel">
+    <h2>Ratio vs curve_follow (by dpg)</h2>
+    <p>At each dpg, ratio increases with cf (active routing adds to passive overlap). At dpg=0, ratio ≈ 1 (no p_dep variation to exploit).</p>
+    <canvas id="cf_lines" width="520" height="400"></canvas>
+  </div>
+
+  <div class="panel">
+    <h2>Fill % vs (cf × dpg)</h2>
+    <p>Fill increases with both cf and dpg. At high cf × dpg, fill exceeds the ~42% ceiling → structure degrades.</p>
+    <canvas id="fill_heatmap" width="520" height="400"></canvas>
+  </div>
+</div>
+
+<div class="findings">
+  <h2>Key Findings</h2>
+  <ul>
+    <li><span class="falsified">FALSIFIED:</span> G&G chemotactic amplification analogy (ratio ∝ cf × dpg) — r = +0.40, partial r|fill = +0.05. The routing concentration factor is NOT a simple function of the coupling strength.</li>
+    <li><span class="confirmed">86th mechanism:</span> The routing concentration factor has TWO components — passive spatial overlap (~2×, from focal bias concentrating termites near the structure's high-p_dep boundary) + active curvature routing (0–1.5× additional, from cf > 0). The passive overlap is present even at cf=0.</li>
+    <li>At dpg=0 (no deposit gain), ratio ≈ 1.0 at all cf values — p_dep = base for all cells, so no spatial variation to exploit.</li>
+    <li>The ratio is non-monotonic in dpg (peaks at dpg=0.2–0.4, declines at high dpg) because p_dep saturates at high gain, reducing pdep_cv (the 84th mechanism's predictor).</li>
+    <li>The 84th mechanism (pdep_cv predicts ratio, r=+0.9913) still holds — but the mechanism is "spatial overlap amplification," not G&G's "chemotactic amplification."</li>
+    <li>The G&G dynamical phase transition analogy (Session 100, #255) still holds — the 30th ceiling is the growth/suppression balance. It's the amplification mechanism that doesn't scale as G&G predicted.</li>
+  </ul>
+</div>
+
+<script>
+// Fetch results
+fetch('chemotactic_amplification.json')
+  .then(r => r.json())
+  .then(data => {
+    const runs = data.per_run;
+    const cfVals = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0];
+    const dpgVals = [0.0, 0.2, 0.4, 0.6, 0.85, 1.0];
+
+    // Aggregate by (cf, dpg) — mean over seeds
+    const agg = {};
+    runs.forEach(r => {
+      const key = r.curve_follow + '_' + r.deposit_gain;
+      if (!agg[key]) agg[key] = { cf: r.curve_follow, dpg: r.deposit_gain, ratios: [], fills: [] };
+      agg[key].ratios.push(r.ratio);
+      agg[key].fills.push(r.fill_pct);
+    });
+    const aggList = Object.values(agg).map(a => ({
+      cf: a.cf, dpg: a.dpg, product: a.cf * a.dpg,
+      ratio: a.ratios.reduce((s,x)=>s+x,0) / a.ratios.length,
+      fill: a.fills.reduce((s,x)=>s+x,0) / a.fills.length,
+    }));
+
+    // --- Heatmap: ratio ---
+    drawHeatmap('heatmap', aggList, cfVals, dpgVals, 'ratio', 1.0, 4.5, 'cf →', 'dpg →');
+
+    // --- Scatter: ratio vs product ---
+    drawScatter('scatter', aggList);
+
+    // --- Lines: ratio vs cf by dpg ---
+    drawLines('cf_lines', aggList, cfVals, dpgVals);
+
+    // --- Heatmap: fill ---
+    drawHeatmap('fill_heatmap', aggList, cfVals, dpgVals, 'fill', 0, 50, 'cf →', 'dpg →');
+  })
+  .catch(err => { document.body.innerHTML += '<p style="color:#f85149">Error: ' + err + '</p>'; });
+
+function drawHeatmap(canvasId, data, cfVals, dpgVals, field, vmin, vmax, xLabel, yLabel) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const padL = 60, padB = 50, padT = 20, padR = 80;
+    const cellW = (W - padL - padR) / cfVals.length;
+    const cellH = (H - padT - padB) / dpgVals.length;
+
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(0, 0, W, H);
+
+    // Draw cells
+    for (let di = 0; di < dpgVals.length; di++) {
+      for (let ci = 0; ci < cfVals.length; ci++) {
+        const cf = cfVals[ci], dpg = dpgVals[di];
+        const r = data.find(x => x.cf === cf && x.dpg === dpg);
+        if (!r) continue;
+        const val = r[field];
+        const t = Math.max(0, Math.min(1, (val - vmin) / (vmax - vmin)));
+        // Color: blue (low) → orange (high)
+        const hue = t < 0.5 ? 210 - t * 120 : 30 - (t-0.5) * 30;
+        const sat = 50 + t * 30;
+        const light = 20 + t * 40;
+        ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+        const x = padL + ci * cellW;
+        const y = padT + (dpgVals.length - 1 - di) * cellH;
+        ctx.fillRect(x, y, cellW - 1, cellH - 1);
+
+        // Value text
+        ctx.fillStyle = t > 0.5 ? '#0d1117' : '#c9d1d9';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(val.toFixed(2), x + cellW/2, y + cellH/2 + 4);
+      }
+    }
+
+    // Axis labels
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    cfVals.forEach((cf, i) => {
+      ctx.fillText(cf.toFixed(1), padL + (i + 0.5) * cellW, H - padB + 16);
+    });
+    dpgVals.forEach((dpg, i) => {
+      ctx.textAlign = 'right';
+      ctx.fillText(dpg.toFixed(2), padL - 8, padT + (dpgVals.length - 0.5 - i) * cellH + 4);
+    });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(xLabel, (padL + (cfVals.length * cellW) + padR) / 2, H - 8);
+    ctx.save();
+    ctx.translate(16, H/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+}
+
+function drawScatter(canvasId, data) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const padL = 50, padB = 40, padT = 20, padR = 20;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(0, 0, W, H);
+
+    const xMax = 1.05, yMax = 4.5;
+    const xScale = x => padL + x / xMax * plotW;
+    const yScale = y => H - padB - y / yMax * plotH;
+
+    // Grid
+    ctx.strokeStyle = '#21262d';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 5; i++) {
+      const y = i / 5 * yMax;
+      ctx.beginPath(); ctx.moveTo(padL, yScale(y)); ctx.lineTo(W - padR, yScale(y)); ctx.stroke();
+    }
+
+    // y=1 line (the G&G baseline)
+    ctx.strokeStyle = '#3fb950';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padL, yScale(1.0)); ctx.lineTo(W - padR, yScale(1.0));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Points colored by fill
+    data.forEach(d => {
+      const t = Math.min(1, d.fill / 45);
+      const hue = 30 + (1-t) * 180;
+      ctx.fillStyle = `hsla(${hue}, 70%, 50%, 0.7)`;
+      ctx.beginPath();
+      ctx.arc(xScale(d.product), yScale(d.ratio), 5, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    // Axis labels
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('cf × dpg (product)', padL + plotW/2, H - 8);
+    ctx.save();
+    ctx.translate(14, H/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillText('ratio', 0, 0);
+    ctx.restore();
+
+    // Tick labels
+    ctx.textAlign = 'right';
+    [0, 1, 2, 3, 4].forEach(y => {
+      ctx.fillText(y, padL - 4, yScale(y) + 4);
+    });
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(x => {
+      ctx.fillText(x, xScale(x), H - padB + 14);
+    });
+    ctx.textAlign = 'left';
+
+    // Stats
+    ctx.fillStyle = '#e6edf3';
+    ctx.font = '11px monospace';
+    ctx.fillText('r = +0.40  partial r|fill = +0.05', padL + 4, padT + 14);
+    ctx.fillStyle = '#f85149';
+    ctx.fillText('G&G: ratio = 1 + k×(cf×dpg) → FALSIFIED', padL + 4, padT + 30);
+}
+
+function drawLines(canvasId, data, cfVals, dpgVals) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const padL = 50, padB = 40, padT = 20, padR = 90;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(0, 0, W, H);
+
+    const yMax = 4.5;
+    const xScale = x => padL + x * plotW;
+    const yScale = y => H - padB - y / yMax * plotH;
+
+    // Grid
+    ctx.strokeStyle = '#21262d';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 5; i++) {
+      const y = i / 5 * yMax;
+      ctx.beginPath(); ctx.moveTo(padL, yScale(y)); ctx.lineTo(W - padR, yScale(y)); ctx.stroke();
+    }
+
+    // y=1 line
+    ctx.strokeStyle = '#3fb950';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, yScale(1.0)); ctx.lineTo(W - padR, yScale(1.0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Lines for each dpg
+    const colors = ['#f0883e', '#d2a8ff', '#79c0ff', '#3fb950', '#f85149', '#ffa657'];
+    dpgVals.forEach((dpg, di) => {
+      ctx.strokeStyle = colors[di];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      cfVals.forEach((cf, ci) => {
+        const r = data.find(x => x.cf === cf && x.dpg === dpg);
+        if (!r) return;
+        const x = xScale(cf);
+        const y = yScale(r.ratio);
+        if (ci === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Label
+      const lastR = data.find(x => x.cf === 1.0 && x.dpg === dpg);
+      if (lastR) {
+        ctx.fillStyle = colors[di];
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('dpg=' + dpg.toFixed(2), W - padR + 4, yScale(lastR.ratio) + 4);
+      }
+    });
+
+    // Axis labels
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('curve_follow', padL + plotW/2, H - 8);
+    ctx.save();
+    ctx.translate(14, H/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillText('ratio', 0, 0);
+    ctx.restore();
+
+    // Tick labels
+    ctx.textAlign = 'right';
+    [0, 1, 2, 3, 4].forEach(y => {
+      ctx.fillText(y, padL - 4, yScale(y) + 4);
+    });
+    cfVals.forEach(cf => {
+      ctx.textAlign = 'center';
+      ctx.fillText(cf.toFixed(1), xScale(cf), H - padB + 14);
+    });
+}
+</script>
+</body>
+</html>
