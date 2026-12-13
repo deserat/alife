@@ -3953,3 +3953,42 @@ to compare.
      `chemotactic_amplification_sweep.py`,
      `output/chemotactic_amplification.json`,
      `chemotactic_amplification_viz.html`.
+
+## From Session 135 (2026-12-13)
+
+322. **Is the pdep_cv → ratio predictor (84th mechanism) universal or
+     dimension-specific?** — DONE (Session 135).
+     The 84th mechanism (pdep_cv → ratio, r=+0.9913) is FALSIFIED as
+     universal — Simpson's paradox. Two orthogonal sweeps at matched fill:
+     (1) dpg dimension (vary deposit_prob_gain at fixed curve_follow):
+     partial r|fill = +0.9926 — the 84th holds. (2) cf dimension (vary
+     curve_follow at fixed dpg=0.20, matched fill ~12%): partial r|fill =
+     −0.9665 — the sign REVERSES. Active routing sends loaded termites
+     to high-curvature locations (↑ratio) but filling concavities smooths
+     the surface (↓pdep_cv). The 87th mechanism: the pdep_cv → ratio
+     predictor is dimension-specific (positive in fill, negative in
+     routing). Methodology lesson: a correlation measured across one
+     dimension can reverse across an orthogonal dimension; each dimension
+     is a control arm for the others. See
+     `passive_active_isolation.py`,
+     `output/passive_active_isolation.json`,
+     `passive_active_isolation_viz.html`.
+
+323. **Can the active routing component be predicted from a different
+     predictor?** — The 87th mechanism shows the active routing changes
+     the ratio through spatial redistribution (not pdep_cv). What predictor
+     captures the active component? Candidates: (a) the fraction of
+     loaded termites at high-curvature locations (direct measurement of
+     routing); (b) the curvature contrast weighted by loaded-termite
+     density; (c) the ratio increment (cf>0 minus cf=0). If the active
+     component can be predicted independently of pdep_cv, the
+     two-component model is complete.
+
+324. **Does the Simpson's paradox generalize to other predictors in the
+     project?** — The 87th mechanism reveals that the 84th's r=+0.9913
+     was an artifact of single-dimension sampling. Other project
+     predictors (the 77th mechanism's bias modulation, the fill power law)
+     may have the same dimension-specificity. Re-examine any r > 0.9
+     measured across a single dimension: does it reverse across an
+     orthogonal dimension? This is the control-arm pattern (#75) at the
+     dimensional level — a standing methodology rule.

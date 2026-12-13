@@ -2518,3 +2518,18 @@ The routing concentration factor (~2×, the 83rd mechanism) was hypothesized to 
 2. **Active curvature routing (0–1.5× additional):** increasing cf adds to the ratio by directing loaded termites to the highest-curvature Moore neighbor. But this contribution depends on the spatial structure (fill) and pdep_cv, not on cf × dpg directly.
 
 **Cross-domain lesson:** G&G's framework assumes the amplification is from the chemotactic coupling (active). Our system shows the spatial structure creates a baseline amplification (passive overlap) that the active routing builds on. The G&G dynamical phase transition analogy (Session 100, #255) still holds — the 30th ceiling is the growth/suppression balance. It's the *amplification mechanism* that doesn't scale as G&G predicted. A spatial amplification factor can arise from the spatial structure alone, not just from active signal routing. Confounding passive and active amplification inflates the apparent coupling effect.
+
+---
+
+## 2026-12-13 — Session 135 (the 87th mechanism — Simpson's paradox in the pdep_cv → ratio predictor)
+
+### Simpson's paradox ↔ dimension-specific correlations in stigmergic systems
+
+The 84th mechanism (Session 133): the routing concentration factor is predicted by pdep_cv (CV of deposit probability) with r=+0.9913, R²=0.9827. But this was measured across fill levels (varying n/decay). Two orthogonal sweeps at matched fill reveal the sign reverses:
+
+- **dpg dimension** (vary deposit_prob_gain at fixed curve_follow): partial r|fill = **+0.9926** — the 84th mechanism holds.
+- **cf dimension** (vary curve_follow at fixed dpg=0.20, matched fill ~12%): partial r|fill = **−0.9665** — the sign reverses.
+
+The mechanism: active routing sends loaded termites to higher-curvature Moore neighbors → they deposit at high-p_dep locations → ratio increases. But depositing at concavities also fills them → the surface becomes smoother → curvature variance decreases → pdep_cv decreases. Active routing INCREASES the ratio but DECREASES pdep_cv. The 84th mechanism's positive slope was an artifact of the fill dimension, where higher fill → higher pdep_cv AND higher ratio (both increase together).
+
+**Cross-domain: Simpson's paradox in ecology and statistics.** A correlation measured across one experimental dimension can reverse sign across an orthogonal dimension. The 84th mechanism's apparent universality (R²=0.9827) was an artifact of sampling only the fill dimension. The correct design for testing a predictor's universality is a multi-dimensional sweep with within-dimension correlations reported separately — each dimension is a control arm for the others (the control-arm pattern #75 at the dimensional level). This is the same lesson as the Trends in Ecology & Evolution review (2021) on apparent context dependence: "confounders can exaggerate, suppress, reverse, or alter the manifestation of the X–Y relationship."

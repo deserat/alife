@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Passive/Active Spatial Amplification Isolation — The 87th Mechanism</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --fg: #c9d1d9;
+  --dim: #8b949e;
+  --accent: #58a6ff;
+  --green: #3fb950;
+  --red: #f85149;
+  --orange: #d29922;
+  --purple: #bc8cff;
+  --card: #161b22;
+  --border: #30363d;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+h1 {
+  font-size: 1.4em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+h2 {
+  font-size: 1.15em;
+  color: var(--fg);
+  margin-top: 28px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.subtitle { color: var(--dim); font-size: 0.9em; margin-bottom: 20px; }
+.summary {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  font-size: 0.92em;
+  line-height: 1.6;
+}
+.summary strong { color: var(--accent); }
+.summary .finding { color: var(--green); }
+.summary .falsified { color: var(--red); }
+canvas {
+  display: block;
+  margin: 0 auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.chart-wrap { text-align: center; margin-bottom: 16px; }
+.chart-label { color: var(--dim); font-size: 0.85em; margin-top: 8px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85em;
+  margin: 12px 0;
+}
+th, td {
+  padding: 6px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+th { color: var(--accent); font-weight: 600; }
+td:first-child, th:first-child { text-align: left; }
+tr:hover { background: rgba(88,166,255,0.05); }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.stat-card .label { color: var(--dim); font-size: 0.8em; }
+.stat-card .value { font-size: 1.3em; font-weight: 700; margin-top: 4px; }
+.stat-card.positive .value { color: var(--green); }
+.stat-card.negative .value { color: var(--red); }
+.stat-card.neutral .value { color: var(--accent); }
+.legend {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin: 8px 0;
+  font-size: 0.85em;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+.footer {
+  color: var(--dim);
+  font-size: 0.8em;
+  margin-top: 24px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+</style>
+</head>
+<body>
+
+<h1>The 87th Mechanism: Passive/Active Spatial Amplification Isolation</h1>
+<p class="subtitle">Is the pdep_cv → ratio predictor (84th mechanism, r=+0.9913) confounded by the curve-follow dimension?</p>
+
+<div class="summary">
+<p><strong>Session 135 (2026-12-13).</strong> The 84th mechanism found that the routing concentration factor (~2×) is predicted by <code>pdep_cv</code> (CV of deposit probability) with r=+0.9913. But this was measured across <em>fill levels</em> (varying n/decay). Sweeping two orthogonal dimensions at matched fill:</p>
+<p><span class="falsified">FALSIFIED as universal:</span> the pdep_cv → ratio correlation is <strong>positive</strong> across the dpg dimension (partial r|fill = <span class="finding">+0.9926</span>) but <strong>negative</strong> across the cf dimension (partial r|fill = <span class="falsified">−0.9665</span>). Simpson's paradox: the sign reverses across experimental dimensions. Active routing smooths the surface (lower pdep_cv) while concentrating loaded termites at remaining high-p_dep locations (higher ratio). The 84th mechanism's predictor is dimension-specific, not universal.</p>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<h2>pdep_cv vs ratio — two dimensions, opposite signs</h2>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#3fb950"></div> dpg dimension (cf=0.6, vary dpg) — positive</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f85149"></div> cf dimension (dpg=0.20, vary cf) — negative</div>
+</div>
+<div class="chart-wrap">
+  <canvas id="scatter" width="600" height="450"></canvas>
+  <div class="chart-label">pdep_cv (x) vs ratio (y) — green points trend up (dpg), red points trend down (cf). Fill is matched ~12% in the cf dimension.</div>
+</div>
+
+<h2>Per-run data (4 seeds × 13 conditions = 52 runs)</h2>
+<table id="table"></table>
+
+<h2>Within-dimension fits</h2>
+<div class="chart-wrap">
+  <canvas id="fits" width="600" height="350"></canvas>
+  <div class="chart-label">Linear fits per dimension — green: ratio = 0.824×pdep_cv + 1.404 (R²=0.46); red: ratio = −6.667×pdep_cv + 13.59 (R²=0.93)</div>
+</div>
+
+<script>
+const BG = '#0d1117';
+const CARD = '#161b22';
+const FG = '#c9d1d9';
+const DIM = '#8b949e';
+const GREEN = '#3fb950';
+const RED = '#f85149';
+const ACCENT = '#58a6ff';
+const ORANGE = '#d29922';
+
+async function load() {
+  const resp = await fetch('output/passive_active_isolation.json');
+  if (!resp.ok) { document.body.innerHTML += '<p style="color:'+RED+'">Failed to load results JSON.</p>'; return; }
+  const data = await resp.json();
+
+  // Stats cards
+  const statsDiv = document.getElementById('stats');
+  const c = data.correlations;
+  const cards = [
+    { label: 'dpg dim r (partial|fill)', value: c.dpg_dimension.partial_r_fill?.toFixed(4) ?? '—', cls: 'positive' },
+    { label: 'cf dim r (partial|fill)', value: c.cf_dimension.partial_r_fill?.toFixed(4) ?? '—', cls: 'negative' },
+    { label: '84th mechanism r (fill dim)', value: '+0.9913', cls: 'neutral' },
+    { label: 'Passive overlap (cf=0)', value: '2.20×', cls: 'neutral' },
+    { label: 'Active increment (cf=1−0)', value: '+1.87×', cls: 'neutral' },
+    { label: 'cf-dim R² (negative fit)', value: c.cf_dimension.linear_fit.r_squared.toFixed(4), cls: 'negative' },
+  ];
+  statsDiv.innerHTML = cards.map(c => `<div class="stat-card ${c.cls}"><div class="label">${c.label}</div><div class="value">${c.value}</div></div>`).join('');
+
+  // Scatter plot
+  const canvas = document.getElementById('scatter');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = CARD; ctx.fillRect(0,0,W,H);
+
+  const pad = { l: 55, r: 20, t: 20, b: 45 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+  // Axes ranges
+  const allRuns = data.per_run;
+  const cvs = allRuns.map(r => r.pdep_cv);
+  const ratios = allRuns.map(r => r.ratio);
+  const xmin = 0, xmax = Math.max(...cvs) * 1.1;
+  const ymin = 0, ymax = Math.max(...ratios) * 1.1;
+
+  function sx(x) { return pad.l + (x - xmin) / (xmax - xmin) * pw; }
+  function sy(y) { return H - pad.b - (y - ymin) / (ymax - ymin) * ph; }
+
+  // Grid
+  ctx.strokeStyle = '#21262d'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.t + ph * i / 5;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    const val = ymax - (ymax - ymin) * i / 5;
+    ctx.fillStyle = DIM; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(1), pad.l - 6, y + 4);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = pad.l + pw * i / 5;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, H - pad.b); ctx.stroke();
+    const val = xmin + (xmax - xmin) * i / 5;
+    ctx.fillStyle = DIM; ctx.textAlign = 'center';
+    ctx.fillText(val.toFixed(2), x, H - pad.b + 16);
+  }
+
+  // Axis labels
+  ctx.fillStyle = FG; ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('pdep_cv (CV of deposit probability)', pad.l + pw/2, H - 8);
+  ctx.save();
+  ctx.translate(15, pad.t + ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('ratio (actual / predicted deposit rate)', 0, 0);
+  ctx.restore();
+
+  // Points
+  allRuns.forEach(r => {
+    const isDpg = r.dimension === 'dpg';
+    ctx.fillStyle = isDpg ? GREEN : RED;
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.arc(sx(r.pdep_cv), sy(r.ratio), 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Trend lines
+  function drawFit(color, slope, intercept, xmin, xmax) {
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    ctx.moveTo(sx(xmin), sy(slope * xmin + intercept));
+    ctx.lineTo(sx(xmax), sy(slope * xmax + intercept));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  drawFit(GREEN, c.dpg_dimension.linear_fit.slope, c.dpg_dimension.linear_fit.intercept, 0, 2.0);
+  drawFit(RED, c.cf_dimension.linear_fit.slope, c.cf_dimension.linear_fit.intercept, 1.2, 1.8);
+
+  // Table
+  const tableEl = document.getElementById('table');
+  let html = '<tr><th>dim</th><th>cf</th><th>dpg</th><th>seed</th><th>fill%</th><th>ratio</th><th>pdep_cv</th><th>dep/step</th></tr>';
+  allRuns.forEach(r => {
+    html += `<tr><td style="color:${r.dimension==='dpg'?GREEN:RED}">${r.dimension}</td>`
+      + `<td>${r.curve_follow.toFixed(1)}</td><td>${r.deposit_gain.toFixed(2)}</td>`
+      + `<td>${r.seed}</td><td>${r.fill_pct.toFixed(1)}</td>`
+      + `<td>${r.ratio.toFixed(4)}</td><td>${r.pdep_cv.toFixed(4)}</td>`
+      + `<td>${r.late_deposits_per_step.toFixed(1)}</td></tr>`;
+  });
+  tableEl.innerHTML = html;
+
+  // Fits canvas — show the two linear fits as lines with R²
+  const fc = document.getElementById('fits');
+  const fctx = fc.getContext('2d');
+  const FW = fc.width, FH = fc.height;
+  fctx.fillStyle = CARD; fctx.fillRect(0,0,FW,FH);
+  const fpad = { l: 50, r: 15, t: 15, b: 35 };
+  const fpw = FW - fpad.l - fpad.r, fph = FH - fpad.t - fpad.b;
+
+  // Use same data range as scatter for comparison
+  function fsx(x) { return fpad.l + (x - xmin) / (xmax - xmin) * fpw; }
+  function fsy(y) { return FH - fpad.b - (y - ymin) / (ymax - ymin) * fph; }
+
+  fctx.strokeStyle = '#21262d'; fctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = fpad.t + fph * i / 4;
+    fctx.beginPath(); fctx.moveTo(fpad.l, y); fctx.lineTo(FW - fpad.r, y); fctx.stroke();
+    const val = ymax - (ymax - ymin) * i / 4;
+    fctx.fillStyle = DIM; fctx.font = '10px sans-serif'; fctx.textAlign = 'right';
+    fctx.fillText(val.toFixed(1), fpad.l - 5, y + 3);
+  }
+
+  // Draw dpg fit (green) across its pdep_cv range
+  const dpgSlope = c.dpg_dimension.linear_fit.slope;
+  const dpgInt = c.dpg_dimension.linear_fit.intercept;
+  fctx.strokeStyle = GREEN; fctx.lineWidth = 2;
+  fctx.beginPath();
+  fctx.moveTo(fsx(0), fsy(dpgInt));
+  fctx.lineTo(fsx(2.0), fsy(dpgSlope * 2.0 + dpgInt));
+  fctx.stroke();
+  fctx.fillStyle = GREEN; fctx.font = '11px sans-serif'; fctx.textAlign = 'left';
+  fctx.fillText(`dpg: r=${c.dpg_dimension.per_seed_r}, R²=${c.dpg_dimension.linear_fit.r_squared}`, fsx(0.1) + 4, fsy(dpgInt) - 8);
+
+  // Draw cf fit (red) across its pdep_cv range
+  const cfSlope = c.cf_dimension.linear_fit.slope;
+  const cfInt = c.cf_dimension.linear_fit.intercept;
+  fctx.strokeStyle = RED; fctx.lineWidth = 2;
+  fctx.beginPath();
+  fctx.moveTo(fsx(1.3), fsy(cfSlope * 1.3 + cfInt));
+  fctx.lineTo(fsx(1.8), fsy(cfSlope * 1.8 + cfInt));
+  fctx.stroke();
+  fctx.fillStyle = RED; fctx.textAlign = 'left';
+  fctx.fillText(`cf: r=${c.cf_dimension.per_seed_r}, R²=${c.cf_dimension.linear_fit.r_squared}`, fsx(1.3) + 4, fsy(cfSlope * 1.5 + cfInt) + 14);
+}
+
+load();
+</script>
+
+<div class="footer">
+  Session 135 · 2026-12-13 · sim14_heterogeneous_agents · 52 runs + 6 selftest runs · determinism verified<br>
+  The 87th mechanism: the 84th's pdep_cv → ratio predictor (r=+0.9913) reverses sign across the cf dimension (r=−0.9634, partial|fill=−0.9665).
+</div>
+
+</body>
+</html>
