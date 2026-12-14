@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Active Routing Predictor — Session 136</title>
+<style>
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 20px; }
+  h1 { color: #58a6ff; font-size: 1.4em; margin: 0 0 4px; }
+  h2 { color: #8b949e; font-size: 1.0em; margin: 0 0 16px; font-weight: normal; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px; margin: 12px 0; }
+  .card h3 { color: #58a6ff; font-size: 1.1em; margin: 0 0 12px; }
+  .key-finding { background: #1c2331; border: 1px solid #2d5a8e; border-radius: 6px; padding: 14px 18px; margin: 12px 0; }
+  .key-finding strong { color: #58a6ff; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.85em; }
+  th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid #21262d; }
+  th { color: #8b949e; text-align: center; font-weight: normal; }
+  td:first-child, th:first-child { text-align: left; }
+  .pos { color: #7ee787; }
+  .neg { color: #ff7b72; }
+  .label { color: #8b949e; }
+  canvas { display: block; margin: 12px auto; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+  .stat-box { background: #161b22; border: 1px solid #30363d; border-radius: 4px; padding: 10px; text-align: center; }
+  .stat-box .val { font-size: 1.4em; font-weight: bold; }
+  .stat-box .label { font-size: 0.75em; color: #8b949e; }
+  .green { color: #7ee787; } .red { color: #ff7b72; } .blue { color: #58a6ff; }
+  #loading { color: #8b949e; text-align: center; padding: 40px; }
+</style>
+</head>
+<body>
+<h1>Active Routing Predictor — the 88th Mechanism</h1>
+<h2>Session 136 · #323 · Can loaded-termite p_dep concentration predict the active routing component?</h2>
+<div id="loading">Loading data…</div>
+<div id="content" style="display:none;">
+
+  <div class="key-finding">
+    <strong>The 88th mechanism:</strong> loaded_concentration (E[p_dep|loaded]/E[p_dep|surface]) predicts the active routing component with <span class="green">r = +0.9315</span> — positive where pdep_cv is <span class="red">negative (r = −0.9291)</span>. Active routing sends loaded termites to higher-p_dep locations (↑loaded_conc) while smoothing the surface (↓pdep_cv). The Simpson's paradox is resolved by finding the correct predictor.
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-box"><div class="val green" id="r-loaded">+0.93</div><div class="label">loaded_conc → active increment</div></div>
+    <div class="stat-box"><div class="val red" id="r-pdep">−0.93</div><div class="label">pdep_cv → active increment</div></div>
+    <div class="stat-box"><div class="val blue" id="r-decomp">+0.93</div><div class="label">decomposition (lf × loaded_conc)</div></div>
+  </div>
+
+  <div class="card">
+    <h3>CF Sweep: ratio, loaded_conc, and pdep_cv vs curve_follow</h3>
+    <canvas id="cf-sweep" width="700" height="340"></canvas>
+    <div class="label" style="text-align:center;font-size:0.8em;">Solid = ratio (observed) · Dashed = lf × loaded_conc (predicted) · Green dots = loaded_concentration · Red dots = pdep_cv (reversed axis)</div>
+  </div>
+
+  <div class="card">
+    <h3>Active Increment Predictors — correlation with the active routing component</h3>
+    <canvas id="predictor-corr" width="700" height="280"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>Per-Run Data (cf sweep, 24 runs)</h3>
+    <table id="per-run-table">
+      <thead><tr>
+        <th>cf</th><th>seed</th><th>fill%</th><th>ratio</th>
+        <th>lf</th><th>loaded_conc</th><th>pdep_cv</th>
+        <th>on_surf</th><th>n_loaded</th>
+      </tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Decomposition: ratio ≈ loading_fraction × loaded_concentration</h3>
+    <canvas id="decomp" width="500" height="380"></canvas>
+    <div class="label" style="text-align:center;font-size:0.8em;">Mean prediction error: <span id="mean-err"></span>% · r = <span id="decomp-r"></span></div>
+  </div>
+
+</div>
+
+<script>
+(async () => {
+  const resp = await fetch('output/active_routing_predictor.json');
+  const data = await resp.json();
+
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+
+  const perRun = data.per_run;
+  const cfAgg = data.cf_aggregated;
+  const corr = data.correlations;
+  const passive = data.passive_baseline;
+
+  document.getElementById('r-loaded').textContent = (corr.loaded_conc_to_active_increment ?? 'N/A');
+  document.getElementById('r-pdep').textContent = (corr.pdep_cv_to_active_increment ?? 'N/A');
+  document.getElementById('r-decomp').textContent = '+' + (corr.decomposition_r ?? 'N/A');
+  document.getElementById('mean-err').textContent = corr.decomposition_mean_error_pct;
+  document.getElementById('decomp-r').textContent = '+' + (corr.decomposition_r ?? 'N/A');
+
+  // --- Plot 1: cf sweep ---
+  const cfKeys = Object.keys(cfAgg).sort((a,b) => parseFloat(a) - parseFloat(b));
+  const cfVals = cfKeys.map(k => parseFloat(k));
+  const ratios = cfKeys.map(k => cfAgg[k].mean_ratio);
+  const preds = cfKeys.map(k => cfAgg[k].mean_ratio_predicted);
+  const lconcs = cfKeys.map(k => cfAgg[k].mean_loaded_conc);
+  const pcvs = cfKeys.map(k => cfAgg[k].mean_pdep_cv);
+
+  function drawAxes(ctx, w, h, xMin, xMax, yMin, yMax, xLabel, yLabel) {
+    const padL = 50, padR = 20, padT = 20, padB = 40;
+    const px = x => padL + (x - xMin) / (xMax - xMin) * (w - padL - padR);
+    const py = y => h - padB - (y - yMin) / (yMax - yMin) * (h - padT - padB);
+    // axes
+    ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+    // labels
+    ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(xLabel, w/2, h - 8);
+    ctx.save(); ctx.translate(12, h/2); ctx.rotate(-Math.PI/2); ctx.fillText(yLabel, 0, 0); ctx.restore();
+    return {px, py, padL, padR, padT, padB};
+  }
+
+  const c1 = document.getElementById('cf-sweep');
+  const ctx1 = c1.getContext('2d');
+  ctx1.clearRect(0, 0, 700, 340);
+  // Dual y-axis: left for ratio/pred, right for loaded_conc/pdep_cv
+  const rMax = Math.max(...ratios, ...preds) * 1.15;
+  const lcMax = Math.max(...lconcs, ...pcvs) * 1.15;
+  const padL=50, padR=50, padT=20, padB=40;
+  const px1 = x => padL + (x - 0) / (1.0) * (700 - padL - padR);
+  const py1L = y => 340 - padB - (y - 0) / (rMax) * (340 - padT - padB);
+  const py1R = y => 340 - padB - (y - 0) / (lcMax) * (340 - padT - padB);
+
+  // left axis
+  ctx1.strokeStyle = '#30363d'; ctx1.lineWidth = 1;
+  ctx1.beginPath(); ctx1.moveTo(padL, padT); ctx1.lineTo(padL, 340-padB); ctx1.lineTo(700-padR, 340-padB); ctx1.stroke();
+  // right axis
+  ctx1.beginPath(); ctx1.moveTo(700-padR, padT); ctx1.lineTo(700-padR, 340-padB); ctx1.stroke();
+
+  ctx1.fillStyle = '#8b949e'; ctx1.font = '10px sans-serif'; ctx1.textAlign = 'center';
+  ctx1.fillText('curve_follow', 700/2, 340 - 8);
+  ctx1.save(); ctx1.translate(12, 340/2); ctx1.rotate(-Math.PI/2); ctx1.fillStyle = '#58a6ff'; ctx1.fillText('ratio', 0, 0); ctx1.restore();
+  ctx1.save(); ctx1.translate(688, 340/2); ctx1.rotate(-Math.PI/2); ctx1.fillStyle = '#7ee787'; ctx1.fillText('loaded_conc / pdep_cv', 0, 0); ctx1.restore();
+
+  // ratio line (solid blue)
+  ctx1.strokeStyle = '#58a6ff'; ctx1.lineWidth = 2;
+  ctx1.beginPath(); cfVals.forEach((x,i) => { const yy = py1L(ratios[i]); if(i===0) ctx1.moveTo(px1(x), yy); else ctx1.lineTo(px1(x), yy); }); ctx1.stroke();
+  // predicted line (dashed)
+  ctx1.strokeStyle = '#58a6ff'; ctx1.setLineDash([4,3]); ctx1.lineWidth = 1.5; ctx1.globalAlpha = 0.6;
+  ctx1.beginPath(); cfVals.forEach((x,i) => { const yy = py1L(preds[i]); if(i===0) ctx1.moveTo(px1(x), yy); else ctx1.lineTo(px1(x), yy); }); ctx1.stroke();
+  ctx1.setLineDash([]); ctx1.globalAlpha = 1;
+  // loaded_conc (green dots)
+  ctx1.fillStyle = '#7ee787';
+  cfVals.forEach((x,i) => { ctx1.beginPath(); ctx1.arc(px1(x), py1R(lconcs[i]), 4, 0, Math.PI*2); ctx1.fill(); });
+  // pdep_cv (red dots)
+  ctx1.fillStyle = '#ff7b72';
+  cfVals.forEach((x,i) => { ctx1.beginPath(); ctx1.arc(px1(x), py1R(pcvs[i]), 4, 0, Math.PI*2); ctx1.fill(); });
+  // legend
+  ctx1.font = '10px sans-serif'; ctx1.textAlign = 'left';
+  ctx1.fillStyle = '#58a6ff'; ctx1.fillText('▬ ratio (observed)', 55, 30);
+  ctx1.fillStyle = '#58a6ff'; ctx1.globalAlpha = 0.6; ctx1.fillText('--- ratio (lf×loaded_conc)', 55, 44); ctx1.globalAlpha = 1;
+  ctx1.fillStyle = '#7ee787'; ctx1.fillText('● loaded_conc', 220, 30);
+  ctx1.fillStyle = '#ff7b72'; ctx1.fillText('● pdep_cv', 220, 44);
+
+  // --- Plot 2: predictor correlations ---
+  const c2 = document.getElementById('predictor-corr');
+  const ctx2 = c2.getContext('2d');
+  const predictors = [
+    {label: 'loaded_conc', r: corr.loaded_conc_to_active_increment, color: '#7ee787'},
+    {label: 'lf×Δlconc', r: corr.lf_times_delta_lconc_to_active, color: '#7ee787'},
+    {label: 'lf', r: corr.loading_fraction_to_active, color: '#8b949e'},
+    {label: 'pdep_cv (87th)', r: corr.pdep_cv_to_active_increment, color: '#ff7b72'},
+    {label: 'on_surf', r: corr.loaded_on_surface_to_active, color: '#ff7b72'},
+  ];
+  ctx2.clearRect(0,0,700,280);
+  const barW = 80, gap = 50, startX = 60;
+  predictors.forEach((p, i) => {
+    const x = startX + i * (barW + gap);
+    const r = p.r || 0;
+    const h = Math.abs(r) * 100;
+    const y0 = 140;
+    ctx2.fillStyle = p.color;
+    if (r >= 0) {
+      ctx2.fillRect(x, y0 - h, barW, h);
+      ctx2.fillStyle = '#c9d1d9'; ctx2.font = '10px sans-serif'; ctx2.textAlign = 'center';
+      ctx2.fillText('+' + r.toFixed(3), x + barW/2, y0 - h - 5);
+    } else {
+      ctx2.fillRect(x, y0, barW, h);
+      ctx2.fillStyle = '#c9d1d9';
+      ctx2.fillText(r.toFixed(3), x + barW/2, y0 + h + 12);
+    }
+    ctx2.fillStyle = '#8b949e'; ctx2.font = '10px sans-serif';
+    ctx2.fillText(p.label, x + barW/2, 270);
+  });
+  ctx2.strokeStyle = '#30363d'; ctx2.beginPath(); ctx2.moveTo(40, 140); ctx2.lineTo(680, 140); ctx2.stroke();
+  ctx2.fillStyle = '#8b949e'; ctx2.font = '10px sans-serif'; ctx2.textAlign = 'left';
+  ctx2.fillText('r with active routing increment', 40, 18);
+
+  // --- Plot 3: decomposition scatter ---
+  const c3 = document.getElementById('decomp');
+  const ctx3 = c3.getContext('2d');
+  ctx3.clearRect(0, 0, 500, 380);
+  const obsArr = perRun.map(r => r.ratio);
+  const predArr = perRun.map(r => r.ratio_predicted);
+  const allVals = [...obsArr, ...predArr];
+  const dMin = Math.min(...allVals) * 0.9, dMax = Math.max(...allVals) * 1.05;
+  const dpadL=45, dpadR=20, dpadT=20, dpadB=35;
+  const dpx = v => dpadL + (v - dMin)/(dMax - dMin) * (500 - dpadL - dpadR);
+  const dpy = v => 380 - dpadB - (v - dMin)/(dMax - dMin) * (380 - dpadT - dpadB);
+  ctx3.strokeStyle = '#30363d'; ctx3.lineWidth = 1;
+  ctx3.beginPath(); ctx3.moveTo(dpadL, dpadT); ctx3.lineTo(dpadL, 380-dpadB); ctx3.lineTo(500-dpadR, 380-dpadB); ctx3.stroke();
+  // diagonal
+  ctx3.strokeStyle = '#30363d'; ctx3.setLineDash([3,3]);
+  ctx3.beginPath(); ctx3.moveTo(dpx(dMin), dpy(dMin)); ctx3.lineTo(dpx(dMax), dpy(dMax)); ctx3.stroke();
+  ctx3.setLineDash([]);
+  // points
+  perRun.forEach(r => {
+    ctx3.fillStyle = r.curve_follow === 0 ? '#8b949e' : '#58a6ff';
+    ctx3.beginPath(); ctx3.arc(dpx(r.ratio_predicted), dpy(r.ratio), 5, 0, Math.PI*2); ctx3.fill();
+  });
+  ctx3.fillStyle = '#8b949e'; ctx3.font = '10px sans-serif'; ctx3.textAlign = 'center';
+  ctx3.fillText('ratio_predicted (lf × loaded_conc)', 250, 375);
+  ctx3.save(); ctx3.translate(12, 190); ctx3.rotate(-Math.PI/2); ctx3.fillText('ratio (observed)', 0, 0); ctx3.restore();
+  ctx3.fillStyle = '#58a6ff'; ctx3.fillText('● cf > 0', 350, 30);
+  ctx3.fillStyle = '#8b949e'; ctx3.fillText('● cf = 0 (passive)', 350, 44);
+
+  // --- Table ---
+  const tbody = document.getElementById('table-body');
+  perRun.sort((a,b) => a.curve_follow - b.curve_follow || a.seed - b.seed);
+  perRun.forEach(r => {
+    const tr = document.createElement('tr');
+    const actInc = r.ratio - (passive.ratio || 0);
+    tr.innerHTML = `
+      <td>${r.curve_follow.toFixed(1)}</td><td>${r.seed}</td>
+      <td>${r.fill_pct.toFixed(1)}</td>
+      <td>${r.ratio.toFixed(3)}</td>
+      <td>${r.loading_fraction.toFixed(3)}</td>
+      <td>${r.loaded_concentration.toFixed(3)}</td>
+      <td>${r.pdep_cv.toFixed(3)}</td>
+      <td>${r.loaded_on_surface_frac.toFixed(3)}</td>
+      <td>${r.n_loaded}</td>`;
+    tbody.appendChild(tr);
+  });
+
+})();
+</script>
+</body>
+</html>

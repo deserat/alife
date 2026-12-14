@@ -3975,14 +3975,48 @@ to compare.
      `passive_active_isolation_viz.html`.
 
 323. **Can the active routing component be predicted from a different
-     predictor?** — The 87th mechanism shows the active routing changes
-     the ratio through spatial redistribution (not pdep_cv). What predictor
-     captures the active component? Candidates: (a) the fraction of
-     loaded termites at high-curvature locations (direct measurement of
-     routing); (b) the curvature contrast weighted by loaded-termite
-     density; (c) the ratio increment (cf>0 minus cf=0). If the active
-     component can be predicted independently of pdep_cv, the
-     two-component model is complete.
+     predictor?** — DONE (Session 136).
+     The 87th mechanism (Simpson's paradox) showed pdep_cv reverses sign
+     across the cf dimension. The routing concentration factor decomposes
+     as ratio = loading_fraction × loaded_concentration, where
+     loaded_concentration = E[p_dep|loaded] / E[p_dep|surface].
+     loaded_concentration predicts the active increment with r = +0.9315
+     (R²=0.862) — POSITIVE, where pdep_cv is negative (r = −0.9291).
+     loading_fraction is approximately constant (~0.87–0.89, r = −0.05).
+     The loaded_on_surface fraction DECREASES with cf (0.990 → 0.631).
+     The decomposition ratio ≈ lf × loaded_conc holds with mean error
+     11.3% (r = +0.927). The 88th mechanism: loaded_concentration is the
+     stigmergic analog of importance sampling (the ratio is the sampling
+     weight, not the population variance). See
+     `active_routing_predictor.py`, `output/active_routing_predictor.json`,
+     `active_routing_predictor_viz.html`. Determinism verified.
+
+## From Session 136 (2026-12-14)
+
+325. **Does the decomposition ratio = lf × loaded_conc hold across the
+     dpg dimension?** — The 88th mechanism's decomposition was tested
+     only across the cf dimension (matched fill ~12%). Does it hold
+     across the dpg dimension (varying fill)? If loaded_conc predicts the
+     ratio across both dimensions, the decomposition is universal. If it
+     breaks across the dpg dimension, loaded_conc is dimension-specific
+     too (another Simpson's paradox). Test: re-run the dpg sweep with
+     loaded_conc measurement.
+
+326. **Does the 11.3% decomposition error come from the snapshot vs
+     time-average mismatch?** — The decomposition uses end-of-sim loaded
+     positions but the ratio is a late-window time average. A time-resolved
+     measurement (capturing loaded positions at each late-window sample)
+     should reduce the error to ~0 if the decomposition is exact. Test:
+     track loaded-termite p_dep at each sample step in the late window.
+
+327. **Is the loaded_on_surface decrease a separate mechanism?** — The
+     loaded_on_surface fraction drops from 0.990 (cf=0) to 0.631 (cf=1.0).
+     Active routing sends loaded termites to the highest-curvature Moore
+     neighbor — the tip of a concavity — which is often at the surface edge
+     or just off it. Is this a separate routing effect (off-surface
+     concentration) or a measurement artifact (the surface mask is binary
+     and misses the edge)? Test: use a soft surface mask (material > 0
+     instead of on_surface) and check if the fraction stabilizes.
 
 324. **Does the Simpson's paradox generalize to other predictors in the
      project?** — The 87th mechanism reveals that the 84th's r=+0.9913

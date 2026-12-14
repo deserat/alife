@@ -2533,3 +2533,21 @@ The 84th mechanism (Session 133): the routing concentration factor is predicted 
 The mechanism: active routing sends loaded termites to higher-curvature Moore neighbors → they deposit at high-p_dep locations → ratio increases. But depositing at concavities also fills them → the surface becomes smoother → curvature variance decreases → pdep_cv decreases. Active routing INCREASES the ratio but DECREASES pdep_cv. The 84th mechanism's positive slope was an artifact of the fill dimension, where higher fill → higher pdep_cv AND higher ratio (both increase together).
 
 **Cross-domain: Simpson's paradox in ecology and statistics.** A correlation measured across one experimental dimension can reverse sign across an orthogonal dimension. The 84th mechanism's apparent universality (R²=0.9827) was an artifact of sampling only the fill dimension. The correct design for testing a predictor's universality is a multi-dimensional sweep with within-dimension correlations reported separately — each dimension is a control arm for the others (the control-arm pattern #75 at the dimensional level). This is the same lesson as the Trends in Ecology & Evolution review (2021) on apparent context dependence: "confounders can exaggerate, suppress, reverse, or alter the manifestation of the X–Y relationship."
+
+---
+
+## 2026-12-14 — Session 136 (the 88th mechanism — loaded_concentration is the correct predictor for the active routing component)
+
+### Importance sampling ↔ loaded-termite p_dep concentration in stigmergic routing
+
+The 87th mechanism (Session 135): the 84th's pdep_cv → ratio predictor reversed sign across the cf dimension (Simpson's paradox). The 88th mechanism resolves it by finding the correct predictor: loaded_concentration = E[p_dep | loaded termite] / E[p_dep | surface].
+
+The routing concentration factor (ratio = actual deposits / (n × surface_mean p_dep)) decomposes as:
+
+  **ratio = loading_fraction × loaded_concentration**
+
+where loading_fraction = n_loaded/n (≈ constant ~0.87–0.89) and loaded_concentration = E[p_dep|loaded]/E[p_dep|surface] (the degree to which loaded termites oversample high-p_dep locations).
+
+**The 88th mechanism: loaded_concentration predicts the active increment with r = +0.9315 — positive, where pdep_cv is negative (r = −0.9291).** Active routing sends loaded termites to the highest-curvature (highest p_dep) Moore neighbors → loaded_conc increases. But filling those concavities smooths the surface → curvature variance decreases → pdep_cv decreases. The two predictors move in opposite directions because they measure different aspects of the same process: loaded_conc measures WHERE loaded termites deposit (the spatial redistribution, like importance sampling), while pdep_cv measures the surface's curvature distribution (the population variance).
+
+**Cross-domain: importance sampling in Monte Carlo methods ↔ stigmergic routing.** In importance sampling, the estimator's efficiency depends on the sampling distribution matching the integrand — the ratio of the sampling density to the uniform density is the "importance weight." In our system, loaded termites are the "sampling distribution" and p_dep is the "integrand" (the deposit probability). The routing concentration factor IS the importance weight: how much the loaded termites' spatial distribution oversamples high-p_dep locations. The 87th mechanism's failure was measuring the population variance (pdep_cv) instead of the sampling weight (loaded_conc) — the stigmergic analog of confusing the population distribution with the sampling distribution in importance sampling.
