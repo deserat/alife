@@ -2,8 +2,8 @@
 title: "Hypotheses"
 topic: "testable hypotheses for the multi-scale ALife composition project"
 status: active
-date: "2026-12-13"
-session: 135
+date: "2026-12-15"
+session: 137
 count: 11
 active: [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11]
 logs: ["logs/H1/", "logs/H2/", "logs/H3/", "logs/H4/", "logs/H5/", "logs/H6/", "logs/H7/", "logs/H8/", "logs/H9/", "logs/H10/", "logs/H11/"]
@@ -216,7 +216,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 | H2: ANT Translation | Unchanged | Theoretical, untested | [H2](logs/H2/) |
 | H3: Quasi-Object | Strengthened | Stigmergy literature support; Echo partial support | [H3](logs/H3/) |
 | H4: Dynamic Environment | Refined | Fitness landscape criticism supports this | [H4](logs/H4/) |
-| H5: Autopoiesis | Refined (S136) | 88th: loaded_concentration predicts active routing (r=+0.93, positive where pdep_cv is negative); 87th: 84th's pdep_cv→ratio FALSIFIED as universal (Simpson's paradox); 86th: G&G amplification falsified (passive ~2× + active 0–1.5×); 84th: pdep_cv dimension-specific; 85th: grid-size-independent; 83rd: ~2.04× factor | [H5](logs/H5/) |
+| H5: Autopoiesis | Refined (S137) | 89th: decomposition holds across dpg dimension (loaded_conc_timeavg→ratio r=+0.987, universal); 11.3% error is fill-dependent not snapshot-vs-time-average; Simpson's paradox generalizes (pdep_cv +0.895 dpg / −0.929 cf); 88th: loaded_concentration correct predictor (r=+0.93); 87th: pdep_cv FALSIFIED as universal (Simpson's paradox); 86th: G&G amplification falsified; 83rd: ~2.04× factor | [H5](logs/H5/) |
 | H6: Multi-Scale Autopoiesis | Refined (S77) | 12th member fully lost at n=11000–14000 (~84–99% fill): 1s l2=0/4; progressive loss, not sharp threshold | [H6](logs/H6/) |
 | H7: Trace→Actor Crossing | Refined ×67 (S115): H7 is a curvature-channel epiphenomenon, NOT the composition mechanism; perfect composition without H7 (focal-only: H7=0/4, cf=1.0); crossing requires curvature dynamics; fill cap saturation at n=15000; g* limit n≈14000; H7=4/4 all densities; L2=0/4; 30th persists; 43rd saturation at n≈14000 | [H7](logs/H7/) |
 | H8: Complexity Enables OEE | NEW | Kaznatcheev (2019), Wiser et al. (2013) | [H8](logs/H8/) |

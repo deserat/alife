@@ -3994,20 +3994,26 @@ to compare.
 ## From Session 136 (2026-12-14)
 
 325. **Does the decomposition ratio = lf × loaded_conc hold across the
-     dpg dimension?** — The 88th mechanism's decomposition was tested
-     only across the cf dimension (matched fill ~12%). Does it hold
-     across the dpg dimension (varying fill)? If loaded_conc predicts the
-     ratio across both dimensions, the decomposition is universal. If it
-     breaks across the dpg dimension, loaded_conc is dimension-specific
-     too (another Simpson's paradox). Test: re-run the dpg sweep with
-     loaded_conc measurement.
+     dpg dimension?** — DONE (Session 137).
+     The decomposition holds across the dpg dimension: loaded_conc_timeavg
+     → ratio: r = +0.9871 (per-seed, n=20) — stronger than the cf
+     dimension's r = +0.9315. The decomposition is dimension-general;
+     loaded_conc is the universal predictor (r > 0.93 across both
+     dimensions). The error is fill-dependent (4.3% at 2% fill → 19% at
+     21% fill), NOT snapshot-vs-time-average. The 89th mechanism. See
+     `dpg_decomposition_test.py`,
+     `output/dpg_decomposition_test.json`, `dpg_decomposition_viz.html`.
 
 326. **Does the 11.3% decomposition error come from the snapshot vs
-     time-average mismatch?** — The decomposition uses end-of-sim loaded
-     positions but the ratio is a late-window time average. A time-resolved
-     measurement (capturing loaded positions at each late-window sample)
-     should reduce the error to ~0 if the decomposition is exact. Test:
-     track loaded-termite p_dep at each sample step in the late window.
+     time-average mismatch?** — DONE (Session 137).
+     NO. Time-averaging loaded_conc does NOT reduce the error (and makes
+     it worse at most dpg values). The error is fill-dependent, not
+     measurement-method-dependent: 4.3% at 2% fill → 19% at 21% fill. The
+     decomposition is a linear approximation that breaks down as the
+     structure grows — loading_fraction drops (0.96 → 0.77) and the
+     routing can't concentrate further as surface area grows. The 89th
+     mechanism. See `dpg_decomposition_test.py`. NEXT: #328 (the
+     fill-dependent error's functional form).
 
 327. **Is the loaded_on_surface decrease a separate mechanism?** — The
      loaded_on_surface fraction drops from 0.990 (cf=0) to 0.631 (cf=1.0).
@@ -4019,10 +4025,55 @@ to compare.
      instead of on_surface) and check if the fraction stabilizes.
 
 324. **Does the Simpson's paradox generalize to other predictors in the
-     project?** — The 87th mechanism reveals that the 84th's r=+0.9913
-     was an artifact of single-dimension sampling. Other project
-     predictors (the 77th mechanism's bias modulation, the fill power law)
-     may have the same dimension-specificity. Re-examine any r > 0.9
-     measured across a single dimension: does it reverse across an
-     orthogonal dimension? This is the control-arm pattern (#75) at the
-     dimensional level — a standing methodology rule.
+     project?** — DONE (Session 137).
+     YES. pdep_cv → ratio is positive across the dpg dimension (r =
+     +0.8951) but negative across the cf dimension (r = −0.9291, Session
+     136). The Simpson's paradox is not dimension-specific — it reverses
+     across any orthogonal dimension. pdep_cv measures population variance;
+     loaded_conc measures the sampling weight — the two are orthogonal.
+     loaded_conc is the universal predictor (r > 0.93 across both
+     dimensions). The 89th mechanism confirms the 87th generalizes. See
+     `dpg_decomposition_test.py`. NEXT: #329 (does the fill power law's
+     77th mechanism also reverse across the cf dimension?).
+
+## From Session 137 (2026-12-15)
+
+328. **What is the fill-dependent decomposition error's functional form?** —
+     The 89th mechanism found the decomposition error grows with fill:
+     4.3% at 2% fill → 19% at 21% fill. Is this a power law in fill, a
+     linear function, or something related to the 30th ceiling (~42%
+     fill)? The error is the difference between the linear decomposition
+     (ratio = lf × loaded_conc) and the observed ratio. Fit the error as
+     a function of fill across more dpg values to find the functional
+     form. If it diverges near the 30th ceiling (~42%), the decomposition
+     is a mean-field approximation that breaks down at the compactness
+     phase transition.
+
+329. **Does the 77th mechanism (bias modulation) also reverse across the
+     cf dimension?** — The 87th/89th mechanism (Simpson's paradox in
+     pdep_cv) confirmed the 84th reversed across the cf dimension. The
+     77th mechanism (bias modulation of fill: ratio(bias)/ratio(0.3) is a
+     linear function of fill_03, R²=0.986) was measured across the fill
+     dimension only. Does it reverse across the cf dimension? If the bias
+     modulation is also dimension-specific, the Simpson's paradox is a
+     universal property of single-dimension predictors in this system. If
+     it holds across both dimensions, the 77th is more robust than the
+     84th. Test: re-run the bias modulation sweep at different cf values
+     and check if the linear ratio(bias)/ratio(0.3) vs fill_03 relationship
+     holds.
+
+330. **Is the time-averaged loaded_conc a better predictor because it
+     captures the steady state?** — The 89th mechanism found
+     loaded_conc_timeavg → ratio (r = +0.987) is stronger than
+     loaded_conc_snapshot → ratio (r = +0.922). But time-averaging made
+     the decomposition ERROR worse (7.4% → 10.7% at dpg=0.20). The
+     time-averaged loaded_conc correlates better with the ratio (which is
+     also time-averaged) but the decomposition lf × loaded_conc_tavg
+     overestimates more than lf × loaded_conc_snap. Why? The time-averaged
+     loaded_conc is higher (3.39 vs 3.67 at dpg=0.20 — wait, no, it's
+     lower: 3.39 vs 3.67). The snapshot overestimates loaded_conc at high
+     fill (captures the peak routing phase), while the time-average
+     captures the mean. The ratio is also a mean, so the time-averaged
+     loaded_conc matches better — but lf × loaded_conc_tavg overestimates
+     because lf drops during the late window (more agents loaded as the
+     structure grows). The loading_fraction should also be time-averaged.

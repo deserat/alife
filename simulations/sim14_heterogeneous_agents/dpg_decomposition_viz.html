@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DPG Decomposition Test — 89th Mechanism</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; padding: 20px; line-height: 1.6; }
+  h1 { color: #58a6ff; font-size: 1.4em; margin-bottom: 8px; }
+  h2 { color: #79c0ff; font-size: 1.15em; margin: 24px 0 12px; border-bottom: 1px solid #21262d; padding-bottom: 6px; }
+  .subtitle { color: #8b949e; font-size: 0.9em; margin-bottom: 20px; }
+  .summary { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px; margin-bottom: 20px; font-size: 0.9em; }
+  .summary b { color: #f0883e; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .panel { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px; }
+  canvas { width: 100%; height: auto; display: block; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.8em; margin: 8px 0; }
+  th, td { border: 1px solid #30363d; padding: 4px 8px; text-align: right; }
+  th { background: #21262d; color: #79c0ff; text-align: center; }
+  td:first-child, th:first-child { text-align: left; }
+  .pos { color: #3fb950; }
+  .neg { color: #f85149; }
+  .label { color: #8b949e; font-size: 0.8em; margin-bottom: 4px; }
+  .stat { display: inline-block; background: #21262d; border-radius: 4px; padding: 2px 8px; margin: 2px; font-size: 0.8em; }
+  .stat b { color: #58a6ff; }
+  .stat .pos { color: #3fb950; }
+  .stat .neg { color: #f85149; }
+  .finding { background: #1a2332; border-left: 3px solid #58a6ff; padding: 8px 12px; margin: 8px 0; font-size: 0.85em; }
+  .finding .key { color: #f0883e; font-weight: bold; }
+  #loading { color: #8b949e; text-align: center; padding: 40px; }
+</style>
+</head>
+<body>
+<h1>DPG Decomposition Test — 89th Mechanism</h1>
+<p class="subtitle">Does ratio = lf × loaded_conc hold across the dpg dimension? Is the 11.3% error from snapshot vs time-average?</p>
+
+<div id="loading">Loading results.json…</div>
+<div id="content" style="display:none;">
+
+  <div class="summary" id="summary-box"></div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="label">Ratio vs DPG (deposit_prob_gain)</div>
+      <canvas id="chart1" width="480" height="320"></canvas>
+    </div>
+    <div class="panel">
+      <div class="label">Decomposition Error: Snapshot vs Time-averaged</div>
+      <canvas id="chart2" width="480" height="320"></canvas>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="label">Loaded_concentration (snapshot vs time-avg) vs Fill</div>
+      <canvas id="chart3" width="480" height="320"></canvas>
+    </div>
+    <div class="panel">
+      <div class="label">Predictor Correlations (per-seed, n=20)</div>
+      <canvas id="chart4" width="480" height="320"></canvas>
+    </div>
+  </div>
+
+  <h2>Per-DPG Aggregated Results</h2>
+  <div class="panel">
+    <table id="agg-table"></table>
+  </div>
+
+  <h2>Key Findings</h2>
+  <div class="panel" id="findings"></div>
+
+  <h2>Per-Run Data</h2>
+  <div class="panel">
+    <table id="run-table"></table>
+  </div>
+
+</div>
+
+<script>
+async function loadJSON() {
+  const resp = await fetch('output/dpg_decomposition_test.json');
+  return await resp.json();
+}
+
+function drawLineChart(ctx, labels, datasets, ylabel) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const padL = 50, padR = 15, padT = 20, padB = 35;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+
+  let allVals = [];
+  datasets.forEach(d => allVals = allVals.concat(d.data));
+  let ymin = Math.min(...allVals) * 0.9;
+  let ymax = Math.max(...allVals) * 1.05;
+  if (ymin > 0) ymin = 0;
+  const xmin = 0, xmax = labels.length - 1;
+
+  ctx.strokeStyle = '#30363d';
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '10px sans-serif';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + ph - (i / 4) * ph;
+    const v = ymin + (i / 4) * (ymax - ymin);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(v.toFixed(2), padL - 5, y + 3);
+  }
+
+  labels.forEach((l, i) => {
+    const x = padL + (i / (labels.length - 1)) * pw;
+    ctx.textAlign = 'center';
+    ctx.fillText(l, x, H - padB + 14);
+  });
+
+  const colors = ['#58a6ff', '#f0883e', '#3fb950', '#f85149', '#bc8cff'];
+  datasets.forEach((d, di) => {
+    ctx.strokeStyle = colors[di % colors.length];
+    ctx.fillStyle = colors[di % colors.length];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    d.data.forEach((v, i) => {
+      const x = padL + (i / (labels.length - 1)) * pw;
+      const y = padT + ph - ((v - ymin) / (ymax - ymin)) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    d.data.forEach((v, i) => {
+      const x = padL + (i / (labels.length - 1)) * pw;
+      const y = padT + ph - ((v - ymin) / (ymax - ymin)) * ph;
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, 2*Math.PI); ctx.fill();
+    });
+  });
+
+  ctx.textAlign = 'left'; ctx.fillStyle = '#8b949e';
+  ctx.font = '10px sans-serif';
+  datasets.forEach((d, di) => {
+    ctx.fillStyle = colors[di % colors.length];
+    ctx.fillText(d.label, padL + 4, padT + 12 + di * 14);
+  });
+
+  ctx.fillStyle = '#8b949e';
+  ctx.fillText(ylabel, padL, padT - 6);
+}
+
+function drawBarChart(ctx, labels, values, colors, ylabel) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const padL = 120, padR = 15, padT = 20, padB = 35;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, W, H);
+
+  let vmax = Math.max(...values.map(Math.abs));
+  const vmin = -vmax * 1.1, vyMax = vmax * 1.1;
+  const zeroY = padT + ph * (vyMax / (vyMax - vmin));
+
+  ctx.strokeStyle = '#30363d';
+  ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W - padR, zeroY); ctx.stroke();
+
+  ctx.font = '10px sans-serif';
+  values.forEach((v, i) => {
+    const x = padL + (i / values.length) * pw + 4;
+    const bw = pw / values.length - 8;
+    const bh = Math.abs(v) / vyMax * ph;
+    const y = v >= 0 ? zeroY - bh : zeroY;
+    ctx.fillStyle = v >= 0 ? colors[0] : colors[1];
+    ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = '#8b949e';
+    ctx.textAlign = 'right';
+    ctx.fillText(labels[i], padL - 5, zeroY + 3);
+    ctx.textAlign = 'center';
+    ctx.fillText(v.toFixed(3), x + bw/2, v >= 0 ? y - 4 : y + bh + 10);
+  });
+  ctx.fillStyle = '#8b949e';
+  ctx.fillText(ylabel, padL, padT - 6);
+}
+
+function drawScatter(ctx, xvals, yvals, xfit, yfit, xlabel, ylabel) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const padL = 55, padR = 15, padT = 20, padB = 40;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, W, H);
+
+  let xmin = Math.min(...xvals), xmax = Math.max(...xvals);
+  let ymin = Math.min(...yvals), ymax = Math.max(...yvals);
+  xmin -= (xmax - xmin) * 0.05; xmax += (xmax - xmin) * 0.05;
+  ymin -= (ymax - ymin) * 0.05; ymax += (ymax - ymin) * 0.05;
+
+  ctx.strokeStyle = '#30363d'; ctx.fillStyle = '#8b949e'; ctx.font = '10px sans-serif';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + ph - (i / 4) * ph;
+    const v = ymin + (i / 4) * (ymax - ymin);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(v.toFixed(2), padL - 5, y + 3);
+  }
+  for (let i = 0; i <= 4; i++) {
+    const x = padL + (i / 4) * pw;
+    const v = xmin + (i / 4) * (xmax - xmin);
+    ctx.textAlign = 'center'; ctx.fillText(v.toFixed(1), x, H - padB + 14);
+  }
+
+  ctx.fillStyle = '#58a6ff';
+  xvals.forEach((x, i) => {
+    const px = padL + ((x - xmin) / (xmax - xmin)) * pw;
+    const py = padT + ph - ((yvals[i] - ymin) / (ymax - ymin)) * ph;
+    ctx.beginPath(); ctx.arc(px, py, 3, 0, 2*Math.PI); ctx.fill();
+  });
+
+  ctx.strokeStyle = '#f0883e'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  xfit.forEach((x, i) => {
+    const px = padL + ((x - xmin) / (xmax - xmin)) * pw;
+    const py = padT + ph - ((yfit[i] - ymin) / (ymax - ymin)) * ph;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+
+  ctx.fillStyle = '#8b949e';
+  ctx.textAlign = 'left'; ctx.fillText(xlabel, padL, H - 8);
+  ctx.fillText(ylabel, padL, padT - 6);
+}
+
+async function main() {
+  const data = await loadJSON();
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+
+  const agg = data.dpg_aggregated;
+  const dpgKeys = Object.keys(agg).sort((a,b) => parseFloat(a) - parseFloat(b));
+  const dpgLabels = dpgKeys.map(k => `dpg=${k}`);
+  const fills = dpgKeys.map(k => agg[k].mean_fill);
+  const ratios = dpgKeys.map(k => agg[k].mean_ratio);
+  const lconcs_snap = dpgKeys.map(k => agg[k].mean_loaded_conc_snapshot);
+  const lconcs_tavg = dpgKeys.map(k => agg[k].mean_loaded_conc_timeavg);
+  const err_snap = dpgKeys.map(k => agg[k].mean_snapshot_error_pct);
+  const err_tavg = dpgKeys.map(k => agg[k].mean_timeavg_error_pct);
+  const lfs = dpgKeys.map(k => agg[k].mean_lf);
+
+  // Summary box
+  const od = data.overall_decomposition;
+  document.getElementById('summary-box').innerHTML = `
+    <b>89th Mechanism</b> — The decomposition ratio = lf × loaded_conc holds across the dpg dimension.
+    Loaded_conc_timeavg → ratio: <span class="pos">r = +${od.loaded_conc_tavg_to_ratio_r}</span>
+    (stronger than cf dimension's r = +0.9315).
+    Snapshot: ${od.snapshot_mean_error_pct}% error (r=${od.snapshot_r}).
+    Time-avg: ${od.timeavg_mean_error_pct}% error (r=${od.timeavg_r}).
+    The 11.3% error from Session 136 is <b>NOT from snapshot vs time-average</b> — it's fill-dependent
+    (4.3% at 2% fill → 19% at 21% fill). pdep_cv across dpg: <span class="pos">r = +${od.pdep_cv_to_ratio_r}</span>
+    (positive, reversing the cf dimension's negative sign — Simpson's paradox generalizes).
+  `;
+
+  // Chart 1: Ratio vs DPG
+  const ctx1 = document.getElementById('chart1').getContext('2d');
+  drawLineChart(ctx1, dpgLabels, [
+    {label: 'ratio (observed)', data: ratios},
+    {label: 'lf × lconc (snapshot)', data: dpgKeys.map(k => agg[k].mean_ratio_predicted_snapshot)},
+    {label: 'lf × lconc (time-avg)', data: dpgKeys.map(k => agg[k].mean_ratio_predicted_timeavg)},
+  ], 'ratio');
+
+  // Chart 2: Error vs DPG
+  const ctx2 = document.getElementById('chart2').getContext('2d');
+  drawLineChart(ctx2, dpgLabels, [
+    {label: 'snapshot error %', data: err_snap},
+    {label: 'time-avg error %', data: err_tavg},
+  ], 'error %');
+
+  // Chart 3: lconc vs fill
+  const ctx3 = document.getElementById('chart3').getContext('2d');
+  drawLineChart(ctx3, fills.map(f => f + '%'), [
+    {label: 'lconc_snapshot', data: lconcs_snap},
+    {label: 'lconc_timeavg', data: lconcs_tavg},
+  ], 'loaded_concentration');
+
+  // Chart 4: Predictor correlations bar chart
+  const ctx4 = document.getElementById('chart4').getContext('2d');
+  const corrLabels = ['lconc_snap', 'lconc_tavg', 'lf×snap', 'lf×tavg', 'pdep_cv', 'fill'];
+  const corrVals = [
+    od.loaded_conc_snap_to_ratio_r,
+    od.loaded_conc_tavg_to_ratio_r,
+    od.snapshot_r,
+    od.timeavg_r,
+    od.pdep_cv_to_ratio_r,
+    od.fill_to_ratio_r,
+  ];
+  drawBarChart(ctx4, corrLabels, corrVals, ['#3fb950', '#f85149'], 'r');
+
+  // Aggregated table
+  let aggHTML = '<table><tr><th>dpg</th><th>fill%</th><th>ratio</th><th>lf</th><th>lconc_snap</th><th>lconc_tavg</th><th>err_snap%</th><th>err_tavg%</th><th>on_surf</th></tr>';
+  dpgKeys.forEach(k => {
+    const a = agg[k];
+    aggHTML += `<tr><td>${k}</td><td>${a.mean_fill}</td><td>${a.mean_ratio}</td><td>${a.mean_lf}</td><td>${a.mean_loaded_conc_snapshot}</td><td>${a.mean_loaded_conc_timeavg}</td><td>${a.mean_snapshot_error_pct}</td><td>${a.mean_timeavg_error_pct}</td><td>${a.mean_loaded_on_surface_frac}</td></tr>`;
+  });
+  aggHTML += '</table>';
+  document.getElementById('agg-table').innerHTML = aggHTML;
+
+  // Findings
+  const findings = [
+    `<span class="key">Finding 1:</span> The decomposition ratio = lf × loaded_conc <b>holds across the dpg dimension</b> — loaded_conc_timeavg → ratio: r = +${od.loaded_conc_tavg_to_ratio_r}, stronger than the cf dimension (r = +0.9315). The decomposition is dimension-general.`,
+    `<span class="key">Finding 2:</span> The 11.3% error is <b>NOT from snapshot vs time-average</b> — time-averaging doesn't reduce it (snapshot ${od.snapshot_mean_error_pct}% vs time-avg ${od.timeavg_mean_error_pct}%). The error is <b>fill-dependent</b>: 4.3% at 2% fill → 19% at 21% fill. The decomposition breaks down as the structure grows.`,
+    `<span class="key">Finding 3:</span> The Simpson's paradox <b>generalizes</b> — pdep_cv is positive across dpg (r = +${od.pdep_cv_to_ratio_r}) but negative across cf (r = −0.929). Each orthogonal dimension reverses the sign. pdep_cv measures population variance; loaded_conc measures the sampling weight — the two are orthogonal.`,
+    `<span class="key">Finding 4:</span> loaded_conc_timeavg is the <b>universal predictor</b> — r > 0.93 across both dimensions. The time-averaged measurement captures the steady-state routing concentration, while the snapshot captures a transient state that varies with the phase of the deposit/decay cycle.`,
+    `<span class="key">Finding 5:</span> The decomposition error grows with fill because loading_fraction drops (0.956 → 0.774) and the routing can't concentrate further as the surface area grows. The fill-dependent error is the spatial analog of the 30th ceiling: the decomposition is exact when the structure is small and degrades as it approaches the compactness limit.`,
+  ];
+  document.getElementById('findings').innerHTML = findings.map(f => `<div class="finding">${f}</div>`).join('');
+
+  // Per-run table
+  let runHTML = '<table><tr><th>dpg</th><th>seed</th><th>fill%</th><th>ratio</th><th>lf</th><th>lconc_snap</th><th>lconc_tavg</th><th>err_snap%</th><th>err_tavg%</th></tr>';
+  data.per_run.forEach(r => {
+    const errS = Math.abs(r.ratio_observed - r.ratio_predicted_snapshot) / Math.max(r.ratio_observed, 1e-9) * 100;
+    const errT = Math.abs(r.ratio_observed_timeavg - r.ratio_predicted_timeavg) / Math.max(r.ratio_observed_timeavg, 1e-9) * 100;
+    runHTML += `<tr><td>${r.deposit_gain}</td><td>${r.seed}</td><td>${r.fill_pct}</td><td>${r.ratio_observed.toFixed(4)}</td><td>${r.loading_fraction}</td><td>${r.loaded_conc_snapshot}</td><td>${r.loaded_conc_timeavg}</td><td>${errS.toFixed(1)}</td><td>${errT.toFixed(1)}</td></tr>`;
+  });
+  runHTML += '</table>';
+  document.getElementById('run-table').innerHTML = runHTML;
+}
+
+main();
+</script>
+</body>
+</html>
