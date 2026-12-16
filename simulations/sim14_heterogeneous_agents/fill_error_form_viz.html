@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fill-Dependent Decomposition Error — Session 138</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; line-height: 1.6; }
+h1 { color: #58a6ff; font-size: 1.4em; margin-bottom: 8px; }
+h2 { color: #79c0ff; font-size: 1.1em; margin: 20px 0 10px; }
+.subtitle { color: #8b949e; font-size: 0.85em; margin-bottom: 20px; }
+.summary { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px; margin-bottom: 20px; font-size: 0.9em; }
+.summary b { color: #f0883e; }
+.chart-container { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px; margin-bottom: 20px; }
+canvas { display: block; width: 100%; }
+table { width: 100%; border-collapse: collapse; font-size: 0.8em; margin-bottom: 20px; }
+th { background: #21262d; color: #8b949e; text-align: left; padding: 8px; border-bottom: 1px solid #30363d; }
+td { padding: 8px; border-bottom: 1px solid #21262d; }
+td.numeric { text-align: right; font-family: 'SF Mono', monospace; }
+.fits { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.fit-card { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 12px; font-size: 0.8em; }
+.fit-card h3 { color: #79c0ff; font-size: 0.9em; margin-bottom: 6px; }
+.fit-card .r2 { color: #f0883e; font-size: 1.2em; font-weight: bold; }
+.fit-card .formula { color: #8b949e; font-family: monospace; font-size: 0.85em; margin-top: 4px; }
+.best { border-color: #f0883e; }
+.footnote { color: #8b949e; font-size: 0.75em; margin-top: 20px; }
+</style>
+</head>
+<body>
+<h1>Fill-Dependent Decomposition Error — The 90th Mechanism</h1>
+<p class="subtitle">Session 138 · #328 · Does the decomposition error diverge near the 30th ceiling (~42% fill)?</p>
+
+<div class="summary">
+The decomposition error (|ratio_observed − ratio_predicted| / ratio_observed) grows <b>quadratically</b> with fill
+(R² = 0.991 time-averaged, R² = 0.986 snapshot) — it does <b>NOT</b> diverge at the 30th ceiling (~42% fill).
+The quadratic form means the linear decomposition (ratio = lf × loaded_conc) is a <b>mean-field approximation</b>
+whose error grows smoothly as interactions strengthen — the same pattern as mean-field theory in physics,
+where the single-particle picture degrades quadratically as density increases. The divergence-at-42 fit
+(R² = 0.90) is worse than quadratic at every data point.
+</div>
+
+<h2>Decomposition Error vs Fill</h2>
+<div class="chart-container">
+<canvas id="chartError" width="800" height="400"></canvas>
+</div>
+
+<h2>Ratio and Component Count vs Fill</h2>
+<div class="chart-container">
+<canvas id="chartRatio" width="800" height="300"></canvas>
+</div>
+
+<h2>Error Fits</h2>
+<div class="fits" id="fitsContainer"></div>
+
+<h2>Per-DPG Results</h2>
+<table id="resultsTable">
+<thead><tr>
+<th>dpg</th><th>fill%</th><th>ratio</th><th>lf</th><th>loaded_conc</th><th>err_snap%</th><th>err_tavg%</th><th>lc</th><th>rc</th>
+</tr></thead>
+<tbody></tbody>
+</table>
+
+<p class="footnote">
+Self-test passes (varying fill, determinism, zero coupling, error increases with fill).<br>
+No-curvature control: fill ~1%, err ~3% — the curvature channel is what creates fill (and the error).<br>
+Fixed: n=500, decay=0.002, 160×160, 1000 steps, cf=0.6, focal_bias=0.3, no boundary (g=0).
+</p>
+
+<script>
+fetch('output/fill_error_form.json').then(r => r.json()).then(data => {
+    const agg = data.dpg_aggregated;
+    const keys = Object.keys(agg).map(Number).sort((a, b) => a - b);
+    const rows = keys.map(k => agg[k]);
+
+    // Table
+    const tbody = document.querySelector('#resultsTable tbody');
+    rows.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r.deposit_gain.toFixed(2)}</td>
+            <td class="numeric">${r.mean_fill.toFixed(1)}</td>
+            <td class="numeric">${r.mean_ratio.toFixed(3)}</td>
+            <td class="numeric">${r.mean_lf.toFixed(3)}</td>
+            <td class="numeric">${r.mean_loaded_conc.toFixed(3)}</td>
+            <td class="numeric">${r.mean_err_snap_pct.toFixed(1)}</td>
+            <td class="numeric">${r.mean_err_tavg_pct.toFixed(1)}</td>
+            <td class="numeric">${r.mean_lc.toFixed(1)}</td>
+            <td class="numeric">${r.mean_rc.toFixed(1)}</td>`;
+        tbody.appendChild(tr);
+    });
+
+    // Fits
+    const fitsSnap = data.error_fits_snapshot;
+    const fitsTavg = data.error_fits_timeavg;
+    const fitsDiv = document.getElementById('fitsContainer');
+    const fitNames = ['quadratic', 'linear', 'divergence_at_42', 'power_law', 'log'];
+    fitNames.forEach(name => {
+        if (!fitsSnap[name]) return;
+        const fs = fitsSnap[name];
+        const ft = fitsTavg[name] || {};
+        const card = document.createElement('div');
+        card.className = 'fit-card' + (name === 'quadratic' ? ' best' : '');
+        let formula = '';
+        if (name === 'quadratic') formula = `err = ${fs.a} + ${fs.b}·fill + ${fs.c}·fill²`;
+        else if (name === 'linear') formula = `err = ${fs.a} + ${fs.b}·fill`;
+        else if (name === 'divergence_at_42') formula = `err = ${fs.a} / (${fs.ceiling} − fill)`;
+        else if (name === 'power_law') formula = `err = ${fs.a} · fill^${fs.b}`;
+        else if (name === 'log') formula = `err = ${fs.a} + ${fs.b}·ln(fill)`;
+        card.innerHTML = `<h3>${name.replace(/_/g, ' ')}</h3>
+            <div class="r2">R² = ${fs.R2}</div>
+            <div>time-avg R² = ${ft.R2 || '—'}</div>
+            <div class="formula">${formula}</div>`;
+        fitsDiv.appendChild(card);
+    });
+
+    // Chart: error vs fill
+    const canvas1 = document.getElementById('chartError');
+    const ctx1 = canvas1.getContext('2d');
+    const dpr1 = window.devicePixelRatio || 1;
+    canvas1.width = 800 * dpr1;
+    canvas1.height = 400 * dpr1;
+    ctx1.scale(dpr1, dpr1);
+
+    const fills = rows.map(r => r.mean_fill);
+    const errSnap = rows.map(r => r.mean_err_snap_pct);
+    const errTavg = rows.map(r => r.mean_err_tavg_pct);
+    const maxFill = Math.max(...fills) + 5;
+    const maxErr = Math.max(...errSnap, ...errTavg) + 5;
+
+    function drawAxes(ctx, w, h, xMax, yMax, xLabel, yLabel) {
+        const ml = 50, mb = 40, mt = 10, mr = 10;
+        const pw = w - ml - mr, ph = h - mt - mb;
+        ctx.strokeStyle = '#30363d';
+        ctx.fillStyle = '#8b949e';
+        ctx.font = '10px sans-serif';
+        ctx.lineWidth = 1;
+        // axes
+        ctx.beginPath(); ctx.moveTo(ml, mt); ctx.lineTo(ml, mt + ph); ctx.lineTo(ml + pw, mt + ph); ctx.stroke();
+        // x gridlines
+        for (let i = 0; i <= 5; i++) {
+            const x = ml + (pw * i / 5);
+            const val = (xMax * i / 5).toFixed(0);
+            ctx.strokeStyle = '#21262d';
+            ctx.beginPath(); ctx.moveTo(x, mt); ctx.lineTo(x, mt + ph); ctx.stroke();
+            ctx.fillStyle = '#8b949e';
+            ctx.textAlign = 'center';
+            ctx.fillText(val, x, mt + ph + 14);
+        }
+        // y gridlines
+        for (let i = 0; i <= 5; i++) {
+            const y = mt + ph - (ph * i / 5);
+            const val = (yMax * i / 5).toFixed(0);
+            ctx.strokeStyle = '#21262d';
+            ctx.beginPath(); ctx.moveTo(ml, y); ctx.lineTo(ml + pw, y); ctx.stroke();
+            ctx.fillStyle = '#8b949e';
+            ctx.textAlign = 'right';
+            ctx.fillText(val, ml - 6, y + 3);
+        }
+        // labels
+        ctx.fillStyle = '#8b949e';
+        ctx.textAlign = 'center';
+        ctx.fillText(xLabel, ml + pw / 2, h - 5);
+        ctx.save();
+        ctx.translate(12, mt + ph / 2); ctx.rotate(-Math.PI / 2);
+        ctx.fillText(yLabel, 0, 0);
+        ctx.restore();
+        return { pw, ph, ml, mt, mb, mr };
+    }
+
+    function drawPoints(ctx, ax, xs, ys, color, label) {
+        const { pw, ph, ml, mt } = ax;
+        const xMax = Math.max(...xs) + 5;
+        const yMax = Math.max(...ys) + 5;
+        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        // line
+        ctx.beginPath();
+        xs.forEach((x, i) => {
+            const px = ml + (pw * x / xMax);
+            const py = mt + ph - (ph * ys[i] / yMax);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        // points
+        xs.forEach((x, i) => {
+            const px = ml + (pw * x / xMax);
+            const py = mt + ph - (ph * ys[i] / yMax);
+            ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+        });
+        // legend
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, ml + pw - 120, mt + 15);
+    }
+
+    const ax1 = drawAxes(ctx1, 800, 400, maxFill, maxErr, 'Fill (%)', 'Error (%)');
+    drawPoints(ctx1, ax1, fills, errSnap, '#f0883e', 'snapshot');
+    drawPoints(ctx1, ax1, fills, errTavg, '#58a6ff', 'time-averaged');
+
+    // Chart: ratio and component count
+    const canvas2 = document.getElementById('chartRatio');
+    const ctx2 = canvas2.getContext('2d');
+    canvas2.width = 800 * dpr1;
+    canvas2.height = 300 * dpr1;
+    ctx2.scale(dpr1, dpr1);
+    const maxRatio = Math.max(...rows.map(r => r.mean_ratio)) + 0.5;
+    const ax2 = drawAxes(ctx2, 800, 300, maxFill, maxRatio, 'Fill (%)', 'Ratio');
+    drawPoints(ctx2, ax2, fills, rows.map(r => r.mean_ratio), '#79c0ff', 'ratio');
+
+    // 30th ceiling line
+    ctx2.strokeStyle = '#f85149';
+    ctx2.setLineDash([5, 5]);
+    ctx2.lineWidth = 1;
+    const ceilingY2 = ax2.mt + ax2.ph - (ax2.ph * 42 / maxFill);
+    // Actually ceiling is at fill=42% on x axis, not y
+    const ceilingX = ax2.ml + (ax2.pw * 42 / maxFill);
+    ctx2.beginPath();
+    ctx2.moveTo(ceilingX, ax2.mt);
+    ctx2.lineTo(ceilingX, ax2.mt + ax2.ph);
+    ctx2.stroke();
+    ctx2.setLineDash([]);
+    ctx2.fillStyle = '#f85149';
+    ctx2.font = '10px sans-serif';
+    ctx2.textAlign = 'center';
+    ctx2.fillText('30th ceiling ~42%', ceilingX - 20, ax2.mt + 10);
+});
+</script>
+</body>
+</html>

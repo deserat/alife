@@ -2,8 +2,8 @@
 title: "Hypotheses"
 topic: "testable hypotheses for the multi-scale ALife composition project"
 status: active
-date: "2026-12-15"
-session: 137
+date: "2026-12-16"
+session: 138
 count: 11
 active: [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11]
 logs: ["logs/H1/", "logs/H2/", "logs/H3/", "logs/H4/", "logs/H5/", "logs/H6/", "logs/H7/", "logs/H8/", "logs/H9/", "logs/H10/", "logs/H11/"]
@@ -70,7 +70,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 
 **For an emergent structure to persist as a new actor at a higher scale, it must be autopoietic — it must maintain the network that constitutes it.** Self-maintenance is the persistence condition. Without it, emergent structures are transient patterns, not new actors.
 
-**Status:** Refined (Session 136). The 88th mechanism: loaded_concentration (E[p_dep|loaded]/E[p_dep|surface]) is the correct predictor for the active routing component (r=+0.9315) — positive where pdep_cv is negative (r=−0.9291, the 87th's Simpson's paradox). The 87th: pdep_cv → ratio FALSIFIED as universal (Simpson's paradox: +0.99 dpg dim, −0.97 cf dim). The 86th: G&G amplification falsified (passive ~2× + active 0–1.5×). The 84th: pdep_cv dimension-specific. The 85th: pdep_cv → ratio approximately grid-size-independent. Session 132: 83rd — routing concentration factor ~2.04 (CV=0.088). Session 131: 82nd — hybrid exogenous+endogenous signal strictly worse. Session 130: 81st — regularization scales with derivative order. Session 127: 77th — bias modulation not separable. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
+**Status:** Refined (Session 138). The 90th mechanism: the decomposition error is quadratic in fill (R²=0.991) — the linear decomposition (ratio = lf × loaded_conc) is a mean-field approximation whose error scales as fill², NOT a phase-transition divergence at the 30th ceiling. The 89th: decomposition holds across dpg dimension (loaded_conc_timeavg → ratio r=+0.987, universal); error fill-dependent, not snapshot-vs-time-average; Simpson's paradox generalizes. The 88th: loaded_concentration is the correct active-routing predictor (r=+0.93). The 87th: pdep_cv → ratio FALSIFIED as universal (Simpson's paradox). The 86th: G&G amplification falsified (passive ~2× + active 0–1.5×). The 84th: pdep_cv dimension-specific. The 85th: approximately grid-size-independent. Session 132: 83rd — routing concentration factor ~2.04. Session 131: 82nd — hybrid exogenous+endogenous strictly worse. Session 130: 81st — regularization scales with derivative order. Session 127: 77th — bias modulation not separable. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
 
 **Log:** [logs/H5/](logs/H5/)
 

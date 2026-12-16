@@ -4039,15 +4039,21 @@ to compare.
 ## From Session 137 (2026-12-15)
 
 328. **What is the fill-dependent decomposition error's functional form?** —
-     The 89th mechanism found the decomposition error grows with fill:
-     4.3% at 2% fill → 19% at 21% fill. Is this a power law in fill, a
-     linear function, or something related to the 30th ceiling (~42%
-     fill)? The error is the difference between the linear decomposition
-     (ratio = lf × loaded_conc) and the observed ratio. Fit the error as
-     a function of fill across more dpg values to find the functional
-     form. If it diverges near the 30th ceiling (~42%), the decomposition
-     is a mean-field approximation that breaks down at the compactness
-     phase transition.
+     DONE (Session 138).
+     The error is QUADRATIC in fill (R²=0.991 time-avg, R²=0.986 snapshot):
+     err = 4.72 + 0.069·fill + 0.030·fill². The quadratic fit beats linear
+     (R²=0.946), divergence-at-42 (R²=0.905), power law (R²=0.897), and log
+     (R²=0.741). The error does NOT diverge at the 30th ceiling (~42% fill) —
+     it grows quadratically, the signature of a mean-field approximation whose
+     error scales as the interaction strength squared (virial expansion's
+     second-order term). The 90th mechanism: the decomposition is a mean-field
+     approximation whose error is fill², NOT a phase-transition divergence.
+     The 30th ceiling (compactness breakdown, component count > 5) and the
+     decomposition error (linear-approximation degradation) are on different
+     axes. The no-curvature control has ~1% fill and ~3% error (low-fill end).
+     See `fill_error_form.py`, `output/fill_error_form.json`,
+     `fill_error_form_viz.html`. NEXT: #329 (does the 77th mechanism reverse
+     across the cf dimension?), #330 (time-average the loading_fraction).
 
 329. **Does the 77th mechanism (bias modulation) also reverse across the
      cf dimension?** — The 87th/89th mechanism (Simpson's paradox in

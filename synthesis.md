@@ -2569,3 +2569,23 @@ The 88th mechanism (Session 136) found ratio = loading_fraction × loaded_concen
 **Cross-domain: linear approximation breakdown near a phase boundary.** The fill-dependent decomposition error (4% → 19%) is the same phenomenon as the 30th ceiling (~42% fill, where stable composition collapses): the linear decomposition ratio = lf × loaded_conc is exact when the structure is small and the surface-to-volume ratio is clean, and degrades as the structure approaches the compactness limit. This mirrors how mean-field approximations in physics break down near a phase transition — the linear (single-particle) picture is exact in the dilute limit and degrades as interactions become strong. The decomposition is the mean-field theory of stigmergic routing; the fill-dependent error is the correlation correction.
 
 **Methodology lesson:** time-averaging a snapshot measurement does NOT reduce decomposition error if the error is structural (fill-dependent), not stochastic (measurement noise). The correct diagnosis of Session 136's 11.3% error is not "snapshot vs time-average" but "linear approximation breakdown at high fill" — a time-average captures the same structural bias as the snapshot. This is the same lesson as #260 (the irreversibility lesson): a transient measurement does not characterize the steady state, and a time-average of a structurally biased measurement does not remove the bias.
+
+---
+
+## 2026-12-16 — Session 138 (the 90th mechanism — the decomposition error is quadratic in fill, NOT divergent at the 30th ceiling)
+
+### Mean-field approximation ↔ stigmergic routing decomposition
+
+Session 137's fill-dependent decomposition error (4.3% at 2% fill → 19% at 21% fill) was hypothesized to diverge near the 30th ceiling (~42% fill), like a mean-field approximation breaking down at a phase transition. Session 138 extended the sweep to fill ~36% and fit the error to five functional forms:
+
+- **Quadratic:** R² = 0.991 (time-avg), 0.986 (snapshot) — BEST
+- Linear: R² = 0.946
+- Divergence-at-42: R² = 0.905
+- Power law: R² = 0.897
+- Log: R² = 0.741
+
+The error is **quadratic in fill**, NOT divergent. The quadratic form is the signature of a mean-field approximation: the linear decomposition (ratio = lf × loaded_conc) is exact in the dilute limit (low fill) and degrades as interactions strengthen. In statistical mechanics, the mean-field free energy's error scales as the interaction strength squared — the virial expansion's second-order term. The stigmergic routing decomposition IS the mean-field theory: the "single-particle" picture (each loaded termite deposits independently at rate p_dep) with the "two-particle correction" (the surface-to-volume interaction that makes loaded_conc fill-dependent) producing the quadratic error.
+
+**The 30th ceiling and the decomposition error are on different axes.** The 30th ceiling (~42% fill) is a compactness breakdown (component count > 5); the decomposition error is a linear-approximation degradation (error ∝ fill²). The error at the 30th ceiling would be ~60% by the quadratic extrapolation, not infinity — the decomposition degrades but does not diverge. The mean-field picture remains valid (with corrections) up to and past the 30th ceiling, unlike a true phase transition where the mean-field picture becomes qualitatively wrong.
+
+**Cross-domain: virial expansion in statistical mechanics.** The virial expansion expresses the pressure of a gas as P = P_ideal × (1 + B₂ρ + B₃ρ² + ...) where P_ideal is the mean-field (ideal gas) pressure and B_n are the virial coefficients from n-particle interactions. Our decomposition ratio = lf × loaded_conc is the "ideal gas" (P_ideal) picture; the quadratic error is the B₂ρ² correction. The 30th ceiling is not the critical point of this expansion — it's a separate topological transition (compactness breakdown) that happens at a different fill than where the mean-field picture qualitatively fails.
