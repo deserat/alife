@@ -4056,17 +4056,17 @@ to compare.
      across the cf dimension?), #330 (time-average the loading_fraction).
 
 329. **Does the 77th mechanism (bias modulation) also reverse across the
-     cf dimension?** — The 87th/89th mechanism (Simpson's paradox in
-     pdep_cv) confirmed the 84th reversed across the cf dimension. The
-     77th mechanism (bias modulation of fill: ratio(bias)/ratio(0.3) is a
-     linear function of fill_03, R²=0.986) was measured across the fill
-     dimension only. Does it reverse across the cf dimension? If the bias
-     modulation is also dimension-specific, the Simpson's paradox is a
-     universal property of single-dimension predictors in this system. If
-     it holds across both dimensions, the 77th is more robust than the
-     84th. Test: re-run the bias modulation sweep at different cf values
-     and check if the linear ratio(bias)/ratio(0.3) vs fill_03 relationship
-     holds.
+     cf dimension?** — DONE (Session 139).
+     The 77th mechanism (ratio fill(0.5)/fill(0.3) is linear in fill_03,
+     R²=0.986 at cf=0.6) does NOT reverse sign across the cf dimension.
+     At cf=0.0–0.6 the slope stays negative (bias reduces fill); at
+     cf=1.0 the slope collapses to zero (degenerate — cf=1.0 → movement_bias
+     never fires). Pooled R²=0.0755 — the 77th is cf-dependent in magnitude
+     but NOT in sign. The 91st mechanism: two types of dimension-dependence
+     — sign reversal (84th, Simpson's paradox) vs mechanism collapse (77th).
+     The Simpson's paradox is NOT universal across all project predictors.
+     See `bias_modulation_cf_sweep.py`, `output/bias_modulation_cf_sweep.json`,
+     `bias_modulation_cf_viz.html`. Determinism verified.
 
 330. **Is the time-averaged loaded_conc a better predictor because it
      captures the steady state?** — The 89th mechanism found

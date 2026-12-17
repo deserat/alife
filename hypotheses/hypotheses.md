@@ -2,8 +2,8 @@
 title: "Hypotheses"
 topic: "testable hypotheses for the multi-scale ALife composition project"
 status: active
-date: "2026-12-16"
-session: 138
+date: "2026-12-17"
+session: 139
 count: 11
 active: [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11]
 logs: ["logs/H1/", "logs/H2/", "logs/H3/", "logs/H4/", "logs/H5/", "logs/H6/", "logs/H7/", "logs/H8/", "logs/H9/", "logs/H10/", "logs/H11/"]
@@ -70,7 +70,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 
 **For an emergent structure to persist as a new actor at a higher scale, it must be autopoietic — it must maintain the network that constitutes it.** Self-maintenance is the persistence condition. Without it, emergent structures are transient patterns, not new actors.
 
-**Status:** Refined (Session 138). The 90th mechanism: the decomposition error is quadratic in fill (R²=0.991) — the linear decomposition (ratio = lf × loaded_conc) is a mean-field approximation whose error scales as fill², NOT a phase-transition divergence at the 30th ceiling. The 89th: decomposition holds across dpg dimension (loaded_conc_timeavg → ratio r=+0.987, universal); error fill-dependent, not snapshot-vs-time-average; Simpson's paradox generalizes. The 88th: loaded_concentration is the correct active-routing predictor (r=+0.93). The 87th: pdep_cv → ratio FALSIFIED as universal (Simpson's paradox). The 86th: G&G amplification falsified (passive ~2× + active 0–1.5×). The 84th: pdep_cv dimension-specific. The 85th: approximately grid-size-independent. Session 132: 83rd — routing concentration factor ~2.04. Session 131: 82nd — hybrid exogenous+endogenous strictly worse. Session 130: 81st — regularization scales with derivative order. Session 127: 77th — bias modulation not separable. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
+**Status:** Refined (Session 139). The 91st mechanism: the 77th mechanism (bias modulation non-separability, ratio vs fill_03, R²=0.986 at cf=0.6) is cf-dependent in magnitude but NOT in sign — it does NOT reverse across the cf dimension (unlike the 84th's Simpson's paradox). At cf=0.0–0.6 the slope stays negative (bias reduces fill); at cf=1.0 the slope collapses to zero (degenerate — cf=1.0 → movement_bias never fires). Pooled R²=0.0755. Two types of dimension-dependence: sign reversal (84th, Simpson's paradox) vs mechanism collapse (77th). The 90th mechanism: the decomposition error is quadratic in fill (R²=0.991) — the linear decomposition (ratio = lf × loaded_conc) is a mean-field approximation whose error scales as fill², NOT a phase-transition divergence at the 30th ceiling. The 89th: decomposition holds across dpg dimension (loaded_conc_timeavg → ratio r=+0.987, universal); error fill-dependent, not snapshot-vs-time-average; Simpson's paradox generalizes. The 88th: loaded_concentration is the correct active-routing predictor (r=+0.93). The 87th: pdep_cv → ratio FALSIFIED as universal (Simpson's paradox). The 86th: G&G amplification falsified (passive ~2× + active 0–1.5×). The 84th: pdep_cv dimension-specific. The 85th: approximately grid-size-independent. Session 132: 83rd — routing concentration factor ~2.04. Session 131: 82nd — hybrid exogenous+endogenous strictly worse. Session 130: 81st — regularization scales with derivative order. Session 127: 77th — bias modulation not separable. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
 
 **Log:** [logs/H5/](logs/H5/)
 
@@ -216,7 +216,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 | H2: ANT Translation | Unchanged | Theoretical, untested | [H2](logs/H2/) |
 | H3: Quasi-Object | Strengthened | Stigmergy literature support; Echo partial support | [H3](logs/H3/) |
 | H4: Dynamic Environment | Refined | Fitness landscape criticism supports this | [H4](logs/H4/) |
-| H5: Autopoiesis | Refined (S137) | 89th: decomposition holds across dpg dimension (loaded_conc_timeavg→ratio r=+0.987, universal); 11.3% error is fill-dependent not snapshot-vs-time-average; Simpson's paradox generalizes (pdep_cv +0.895 dpg / −0.929 cf); 88th: loaded_concentration correct predictor (r=+0.93); 87th: pdep_cv FALSIFIED as universal (Simpson's paradox); 86th: G&G amplification falsified; 83rd: ~2.04× factor | [H5](logs/H5/) |
+| H5: Autopoiesis | Refined (S139) | 91st: 77th is cf-dependent in magnitude but NOT in sign (no reversal, unlike 84th); collapses to zero at cf=1.0 (degenerate); pooled R²=0.0755; two types of dimension-dependence (sign reversal vs collapse); 90th: decomposition error quadratic in fill (R²=0.991); 89th: decomposition holds across dpg (r=+0.987); 87th: Simpson's paradox; 86th: G&G falsified; 84th: pdep_cv dimension-specific; 83rd: ~2.04× factor | [H5](logs/H5/) |
 | H6: Multi-Scale Autopoiesis | Refined (S77) | 12th member fully lost at n=11000–14000 (~84–99% fill): 1s l2=0/4; progressive loss, not sharp threshold | [H6](logs/H6/) |
 | H7: Trace→Actor Crossing | Refined ×67 (S115): H7 is a curvature-channel epiphenomenon, NOT the composition mechanism; perfect composition without H7 (focal-only: H7=0/4, cf=1.0); crossing requires curvature dynamics; fill cap saturation at n=15000; g* limit n≈14000; H7=4/4 all densities; L2=0/4; 30th persists; 43rd saturation at n≈14000 | [H7](logs/H7/) |
 | H8: Complexity Enables OEE | NEW | Kaznatcheev (2019), Wiser et al. (2013) | [H8](logs/H8/) |

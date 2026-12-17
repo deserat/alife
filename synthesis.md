@@ -2589,3 +2589,19 @@ The error is **quadratic in fill**, NOT divergent. The quadratic form is the sig
 **The 30th ceiling and the decomposition error are on different axes.** The 30th ceiling (~42% fill) is a compactness breakdown (component count > 5); the decomposition error is a linear-approximation degradation (error ∝ fill²). The error at the 30th ceiling would be ~60% by the quadratic extrapolation, not infinity — the decomposition degrades but does not diverge. The mean-field picture remains valid (with corrections) up to and past the 30th ceiling, unlike a true phase transition where the mean-field picture becomes qualitatively wrong.
 
 **Cross-domain: virial expansion in statistical mechanics.** The virial expansion expresses the pressure of a gas as P = P_ideal × (1 + B₂ρ + B₃ρ² + ...) where P_ideal is the mean-field (ideal gas) pressure and B_n are the virial coefficients from n-particle interactions. Our decomposition ratio = lf × loaded_conc is the "ideal gas" (P_ideal) picture; the quadratic error is the B₂ρ² correction. The 30th ceiling is not the critical point of this expansion — it's a separate topological transition (compactness breakdown) that happens at a different fill than where the mean-field picture qualitatively fails.
+
+---
+
+## 2026-12-17 — Session 139
+
+### Simpson's paradox ↔ two types of dimension-dependence (sign reversal vs collapse)
+
+The 87th/89th mechanisms (Sessions 135-137) showed the 84th mechanism (pdep_cv → routing concentration factor, r=+0.9913) reverses sign across the cf dimension — a Simpson's paradox. The 91st mechanism (Session 139) shows the 77th mechanism (bias modulation: ratio fill(0.5)/fill(0.3) is linear in fill_03, R²=0.986) does NOT reverse sign across the cf dimension. Instead, it stays negative (bias reduces fill) and collapses to zero at cf=1.0 (degenerate — cf=1.0 means every step follows curvature, so movement_bias never fires). Pooled R²=0.0755.
+
+This distinguishes two types of cross-dimension behavior for single-dimension predictors:
+- **Sign reversal** (84th, Simpson's paradox): the predictor is actively wrong in a different dimension — the sign flips, meaning the causal interpretation reverses.
+- **Mechanism collapse** (77th): the predictor is merely absent in a different dimension — the effect goes to zero, but the sign does not reverse.
+
+The Simpson's paradox is a stronger form of dimension-dependence. It means the predictor has opposite causal directions in different dimensions. The mechanism collapse is weaker — the predictor has the same causal direction (or no effect) in all dimensions. The distinction matters for prediction: a sign-reversed predictor gives qualitatively wrong predictions in the other dimension (the 84th's pdep_cv predicts ratio with r=+0.99 in one dimension but r=-0.93 in another); a collapsed predictor gives quantitatively wrong but directionally correct predictions (the 77th's bias modulation underestimates the effect at low cf but doesn't reverse it).
+
+**Cross-domain: Simpson's paradox in causal inference.** In causal inference, Simpson's paradox occurs when a trend appears in several groups but reverses (or disappears) when the groups are combined. The standard resolution is to condition on the grouping variable. Our distinction adds a nuance: the "reversal" and "disappearance" are different phenomena. A reversal means the confound flips the causal direction; a disappearance means the confound removes the mechanism entirely. In our system, the 84th's pdep_cv reverses (positive → negative); the 77th's bias modulation disappears (negative → zero). The first requires conditioning on cf to recover the correct sign; the second requires conditioning on cf to recover the correct magnitude, but the sign is already correct.

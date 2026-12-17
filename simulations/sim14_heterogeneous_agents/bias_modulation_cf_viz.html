@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bias Modulation CF Sweep — #329</title>
+<style>
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+  h1 { font-size: 1.4em; color: #58a6ff; margin-bottom: 0.3em; }
+  h2 { font-size: 1.1em; color: #79c0ff; margin-top: 1.5em; }
+  .subtitle { color: #8b949e; font-size: 0.85em; margin-bottom: 1em; }
+  canvas { display: block; margin: 10px auto; background: #161b22; border: 1px solid #30363d; border-radius: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 8px 0; font-size: 0.8em; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+  table { border-collapse: collapse; margin: 10px auto; font-size: 0.8em; }
+  th, td { padding: 4px 10px; border: 1px solid #30363d; text-align: right; }
+  th { background: #21262d; color: #79c0ff; }
+  td:first-child, th:first-child { text-align: left; }
+  .neg { color: #f85149; }
+  .pos { color: #3fb950; }
+  .zero { color: #d29922; }
+  .finding { background: #161b22; border-left: 3px solid #58a6ff; padding: 8px 12px; margin: 8px 0; font-size: 0.85em; }
+  .label { color: #8b949e; }
+</style>
+</head>
+<body>
+<h1>Bias Modulation Across CF — Does the 77th Mechanism Reverse?</h1>
+<p class="subtitle">Queued-topic #329 — Session 139 — 2026-12-17</p>
+
+<div id="status">Loading data...</div>
+<div id="content" style="display:none">
+
+<h2>Ratio fill(0.5)/fill(0.3) vs fill_03 at each cf value</h2>
+<canvas id="scatter" width="700" height="400"></canvas>
+<div class="legend" id="legend"></div>
+
+<h2>Per-cf linear fit slopes</h2>
+<canvas id="slopes" width="500" height="250"></canvas>
+
+<h2>Per-cf data</h2>
+<table id="table"></table>
+
+<div class="finding" id="conclusion"></div>
+
+<h2>Raw ratios</h2>
+<table id="ratios-table"></table>
+
+</div>
+
+<script>
+const COLORS = {0.0:'#f85149', 0.3:'#d29922', 0.6:'#58a6ff', 1.0:'#3fb950'};
+
+fetch('bias_modulation_cf_sweep.json')
+.then(r => r.json())
+.then(data => {
+  document.getElementById('status').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+
+  const ratios = data.ratios;
+  const perCf = data.per_cf;
+  const simpson = data.simpson;
+
+  // --- Scatter plot ---
+  const cv = document.getElementById('scatter');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const ml = 60, mr = 20, mt = 20, mb = 40;
+  const pw = W - ml - mr, ph = H - mt - mb;
+
+  // Axes ranges
+  const allFill = ratios.map(r => r.fill_03);
+  const allRatio = ratios.map(r => r.ratio);
+  const xMin = 0, xMax = Math.max(...allFill) * 1.1;
+  const yMin = 0.4, yMax = 1.15;
+
+  // Grid
+  ctx.strokeStyle = '#30363d';
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '11px sans-serif';
+  for (let f = 0; f <= 80; f += 20) {
+    const px = ml + (f - xMin) / (xMax - xMin) * pw;
+    ctx.beginPath(); ctx.moveTo(px, mt); ctx.lineTo(px, H - mb); ctx.stroke();
+    ctx.fillText(f + '%', px - 8, H - mb + 14);
+  }
+  for (let r = 0.5; r <= 1.1; r += 0.1) {
+    const py = H - mb - (r - yMin) / (yMax - yMin) * ph;
+    ctx.beginPath(); ctx.moveTo(ml, py); ctx.lineTo(W - mr, py); ctx.stroke();
+    ctx.fillText(r.toFixed(1), 15, py + 3);
+  }
+  ctx.fillText('fill_03 (%)', W/2 - 30, H - 5);
+  ctx.save();
+  ctx.translate(15, H/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('ratio fill(0.5)/fill(0.3)', -50, 0);
+  ctx.restore();
+
+  // Plot per-cf
+  const cfKeys = Object.keys(perCf).map(Number).sort((a,b)=>a-b);
+  for (const cf of cfKeys) {
+    const pts = ratios.filter(r => r.cf === cf);
+    const color = COLORS[cf] || '#aaa';
+    ctx.fillStyle = color;
+    for (const p of pts) {
+      const px = ml + (p.fill_03 - xMin) / (xMax - xMin) * pw;
+      const py = H - mb - (p.ratio - yMin) / (yMax - yMin) * ph;
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, 2*Math.PI); ctx.fill();
+    }
+    // Fit line
+    const fit = perCf[String(cf)];
+    if (fit && fit.n_points >= 2) {
+      const a = fit.slope_a, b = fit.intercept_b;
+      const x1 = fit.fill_03_range[0], x2 = fit.fill_03_range[1];
+      const y1 = a * x1 + b, y2 = a * x2 + b;
+      const px1 = ml + (x1 - xMin) / (xMax - xMin) * pw;
+      const py1 = H - mb - (Math.max(yMin, Math.min(yMax, y1)) - yMin) / (yMax - yMin) * ph;
+      const px2 = ml + (x2 - xMin) / (xMax - xMin) * pw;
+      const py2 = H - mb - (Math.max(yMin, Math.min(yMax, y2)) - yMin) / (yMax - yMin) * ph;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(px2, py2); ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+  }
+
+  // Legend
+  const lg = document.getElementById('legend');
+  for (const cf of cfKeys) {
+    const div = document.createElement('div');
+    div.className = 'legend-item';
+    div.innerHTML = `<div class="legend-dot" style="background:${COLORS[cf]}"></div>cf=${cf}`;
+    lg.appendChild(div);
+  }
+
+  // --- Slopes bar chart ---
+  const sv = document.getElementById('slopes');
+  const sctx = sv.getContext('2d');
+  const sW = sv.width, sH = sv.height;
+  sctx.strokeStyle = '#30363d';
+  sctx.fillStyle = '#8b949e';
+  sctx.font = '11px sans-serif';
+  const sl = 60, sr = 20, st = 20, sb = 40;
+  const spw = sW - sl - sr, sph = sH - st - sb;
+  // Zero line
+  const maxAbs = 0.01;
+  const zeroY = st + sph / 2;
+  sctx.beginPath(); sctx.moveTo(sl, zeroY); sctx.lineTo(sW - sr, zeroY); sctx.strokeStyle = '#30363d'; sctx.stroke();
+  sctx.fillText('slope a_b', 10, st + 10);
+  sctx.fillText('0', 35, zeroY + 3);
+  sctx.fillText('cf', sW/2, sH - 5);
+
+  const cfVals = cfKeys;
+  const bw = spw / cfVals.length * 0.6;
+  for (let i = 0; i < cfVals.length; i++) {
+    const cf = cfVals[i];
+    const fit = perCf[String(cf)];
+    if (!fit) continue;
+    const slope = fit.slope_a;
+    const bx = sl + (i + 0.2) * spw / cfVals.length;
+    const bh = Math.abs(slope) / maxAbs * sph / 2;
+    const by = slope < 0 ? zeroY : zeroY - bh;
+    sctx.fillStyle = slope < 0 ? '#f85149' : (slope > 0 ? '#3fb950' : '#d29922');
+    sctx.fillRect(bx, by, bw, Math.max(bh, 1));
+    sctx.fillStyle = '#c9d1d9';
+    sctx.fillText(`cf=${cf}`, bx + bw/2 - 15, sH - sb + 14);
+    sctx.fillText(slope.toFixed(5), bx + bw/2 - 25, by - 5);
+  }
+
+  // --- Per-cf table ---
+  const tbl = document.getElementById('table');
+  tbl.innerHTML = '<tr><th>cf</th><th>n_points</th><th>slope a_b</th><th>intercept b_b</th><th>R²</th><th>fill_03 range</th></tr>';
+  for (const cf of cfKeys) {
+    const f = perCf[String(cf)];
+    if (!f) continue;
+    const cls = f.slope_a < 0 ? 'neg' : (f.slope_a > 0 ? 'pos' : 'zero');
+    tbl.innerHTML += `<tr><td>cf=${cf}</td><td>${f.n_points}</td><td class="${cls}">${f.slope_a.toFixed(6)}</td><td>${f.intercept_b.toFixed(4)}</td><td>${f.r2.toFixed(4)}</td><td>[${f.fill_03_range[0]}, ${f.fill_03_range[1]}]</td></tr>`;
+  }
+
+  // --- Conclusion ---
+  const conc = document.getElementById('conclusion');
+  const pooled = simpson.pooled;
+  conc.innerHTML = `<b>Findings:</b><br>
+  • Pooled R² = ${pooled.r2.toFixed(4)} — the 77th linear relationship does NOT generalize across cf.<br>
+  • At cf=0.0–0.6: slope is negative (bias reduces fill more at higher fill) — the 77th holds directionally.<br>
+  • At cf=1.0: slope = 0 (degenerate — cf=1.0 means every step follows curvature, so movement_bias never fires).<br>
+  • The slope does NOT reverse sign (unlike the 84th's Simpson's paradox). It stays negative and collapses to zero.<br>
+  • Two types of dimension-dependence: <b>sign reversal</b> (84th, Simpson's paradox) vs <b>mechanism collapse</b> (77th).<br>
+  • The Simpson's paradox is NOT universal — the 84th reverses sign, the 77th collapses.`;
+
+  // --- Ratios table ---
+  const rt = document.getElementById('ratios-table');
+  rt.innerHTML = '<tr><th>cf</th><th>n</th><th>decay</th><th>fill_03</th><th>fill_05</th><th>ratio</th></tr>';
+  for (const r of ratios) {
+    const cls = r.ratio < 1 ? 'neg' : 'pos';
+    rt.innerHTML += `<tr><td>${r.cf}</td><td>${r.n}</td><td>${r.decay}</td><td>${r.fill_03.toFixed(2)}%</td><td>${r.fill_05.toFixed(2)}%</td><td class="${cls}">${r.ratio.toFixed(4)}</td></tr>`;
+  }
+})
+.catch(e => {
+  document.getElementById('status').innerHTML = 'Error loading data: ' + e;
+});
+</script>
+</body>
+</html>
