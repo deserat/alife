@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LF Time-Averaging Decomposition — The 92nd Mechanism</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --fg: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --border: #30363d;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --purple: #bc8cff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  h1 { color: var(--accent); margin-bottom: 8px; font-size: 1.5em; }
+  h2 { color: var(--accent); margin: 24px 0 12px; font-size: 1.2em; }
+  .subtitle { color: var(--muted); margin-bottom: 24px; font-size: 0.9em; }
+  .summary {
+    background: #161b22;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+  .summary strong { color: var(--green); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 0.85em;
+  }
+  th, td {
+    padding: 6px 8px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--accent); font-weight: 600; text-align: center; }
+  td:first-child { text-align: left; }
+  .chart-container {
+    background: #161b22;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+  canvas { display: block; width: 100%; }
+  .best { color: var(--green); font-weight: 600; }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .stat-card {
+    background: #161b22;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+  .stat-card .label { color: var(--muted); font-size: 0.8em; }
+  .stat-card .value { color: var(--accent); font-size: 1.2em; font-weight: 600; }
+  .stat-card .value.green { color: var(--green); }
+  .stat-card .value.red { color: var(--red); }
+  .finding {
+    background: #161b22;
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    margin: 12px 0;
+    border-radius: 0 8px 8px 0;
+    line-height: 1.6;
+    font-size: 0.9em;
+  }
+  .finding .key { color: var(--yellow); font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>LF Time-Averaging Decomposition — The 92nd Mechanism</h1>
+  <p class="subtitle">Does time-averaging both loading_fraction and loaded_concentration reduce the decomposition error? (#330)</p>
+
+  <div class="summary">
+    The decomposition <code>ratio = lf × loaded_conc</code> was tested with four time-averaging
+    variants. Time-averaging both lf and loaded_conc does <strong>NOT</strong> reduce the error
+    (9.9% vs 9.7% snap×snap). The loading_fraction is nearly constant through time
+    (snap vs tavg r = +0.9947, trend −0.01), so time-averaging lf is redundant. The error is the
+    <strong>90th mechanism's fill² virial correction</strong> — a systematic mean-field
+    approximation error, not a time-scale mismatch. The per-sample product
+    <code>mean[lf(t) × lconc(t)]</code> equals <code>lf_tavg × lconc_tavg</code> — the
+    covariance is negligible.
+  </div>
+
+  <h2>Overall Decomposition Error</h2>
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="label">(a) lf_snap × lconc_snap</div>
+      <div class="value green" id="err-a">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">(b) lf_snap × lconc_tavg (S137)</div>
+      <div class="value" id="err-b">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">(c) lf_tavg × lconc_tavg (NEW)</div>
+      <div class="value" id="err-c">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">(d) mean[lf(t)×lconc(t)] (NEW)</div>
+      <div class="value" id="err-d">—</div>
+    </div>
+  </div>
+
+  <h2>Per-DPG Results</h2>
+  <div id="table-container"></div>
+
+  <h2>Error vs Fill (4 variants)</h2>
+  <div class="chart-container">
+    <canvas id="error-chart" width="800" height="400"></canvas>
+  </div>
+
+  <h2>LF Trajectory: Snap vs Time-Averaged</h2>
+  <div class="chart-container">
+    <canvas id="lf-chart" width="800" height="300"></canvas>
+  </div>
+
+  <h2>Predictor Correlations</h2>
+  <div id="corr-container"></div>
+
+  <h2>Key Findings</h2>
+  <div id="findings"></div>
+
+<script>
+const COLORS = {
+  bg: '#0d1117',
+  fg: '#c9d1d9',
+  grid: '#30363d',
+  snap_snap: '#58a6ff',
+  snap_tavg: '#f85149',
+  tavg_tavg: '#3fb950',
+  per_sample: '#d29922',
+  fill: '#bc8cff',
+};
+
+async function loadData() {
+  try {
+    const resp = await fetch('output/lf_timeavg_decomposition.json');
+    return await resp.json();
+  } catch (e) {
+    console.error('Failed to load:', e);
+    return null;
+  }
+}
+
+function drawLine(ctx, x0, y0, x1, y1, color, width=2) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+}
+
+function drawPoint(ctx, x, y, color, r=4) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+function makeChart(canvas, padding) {
+  const dpr = window.devicePixelRatio || 1;
+  const cw = canvas.clientWidth;
+  const ch = canvas.clientHeight || 400;
+  canvas.width = cw * dpr;
+  canvas.height = ch * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, w: cw, h: ch, pad: padding || {l:60, r:20, t:30, b:50} };
+}
+
+function drawAxes(ctx, w, h, pad, xMin, xMax, yMin, yMax, xLabel, yLabel) {
+  const px = x => pad.l + (x - xMin) / (xMax - xMin) * (w - pad.l - pad.r);
+  const py = y => h - pad.b - (y - yMin) / (yMax - yMin) * (h - pad.t - pad.b);
+
+  // grid lines
+  ctx.strokeStyle = COLORS.grid;
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 5; i++) {
+    const y = h - pad.b - (i / 5) * (h - pad.t - pad.b);
+    drawLine(ctx, pad.l, y, w - pad.r, y, COLORS.grid, 0.5);
+    ctx.fillStyle = COLORS.fg;
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'right';
+    const val = yMin + (i / 5) * (yMax - yMin);
+    ctx.fillText(val.toFixed(0), pad.l - 8, y + 4);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = pad.l + (i / 5) * (w - pad.l - pad.r);
+    drawLine(ctx, x, h - pad.b, x, pad.t, COLORS.grid, 0.5);
+    ctx.fillStyle = COLORS.fg;
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    const val = xMin + (i / 5) * (xMax - xMin);
+    ctx.fillText(val.toFixed(0), x, h - pad.b + 16);
+  }
+
+  // axis labels
+  ctx.fillStyle = COLORS.fg;
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(xLabel, (pad.l + w - pad.r) / 2, h - 8);
+  ctx.save();
+  ctx.translate(15, (pad.t + h - pad.b) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+
+  return { px, py };
+}
+
+function renderErrorChart(data) {
+  const canvas = document.getElementById('error-chart');
+  const { ctx, w, h, pad } = makeChart(canvas, {l:60, r:140, t:30, b:50});
+
+  const fills = data.dpg_aggregated ? Object.values(data.dpg_aggregated).map(d => d.mean_fill) : [];
+  if (!fills.length) return;
+
+  const xMin = 0, xMax = Math.max(...fills) * 1.15;
+  const yMin = 0, yMax = 25;
+  const { px, py } = drawAxes(ctx, w, h, pad, xMin, xMax, yMin, yMax, 'Fill (%)', 'Error (%)');
+
+  const variants = [
+    { key: 'mean_err_snap_snap_pct', color: COLORS.snap_snap, label: '(a) snap × snap', dash: [] },
+    { key: 'mean_err_snap_tavg_pct', color: COLORS.snap_tavg, label: '(b) snap × tavg', dash: [5,3] },
+    { key: 'mean_err_tavg_tavg_pct', color: COLORS.tavg_tavg, label: '(c) tavg × tavg', dash: [4,4] },
+    { key: 'mean_err_per_sample_pct', color: COLORS.per_sample, label: '(d) per-sample', dash: [3,3] },
+  ];
+
+  for (const v of variants) {
+    ctx.strokeStyle = v.color;
+    ctx.lineWidth = 2;
+    if (v.dash.length) ctx.setLineDash(v.dash);
+    ctx.beginPath();
+    Object.values(data.dpg_aggregated).forEach((d, i) => {
+      const x = px(d.mean_fill);
+      const y = py(d[v.key]);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // points
+    Object.values(data.dpg_aggregated).forEach(d => {
+      drawPoint(ctx, px(d.mean_fill), py(d[v.key]), v.color, 3);
+    });
+  }
+
+  // legend
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'left';
+  variants.forEach((v, i) => {
+    const ly = pad.t + 10 + i * 20;
+    drawLine(ctx, w - pad.r + 5, ly, w - pad.r + 25, ly, v.color, 2);
+    if (v.dash.length) { ctx.setLineDash(v.dash); drawLine(ctx, w - pad.r + 5, ly, w - pad.r + 25, ly, v.color, 2); ctx.setLineDash([]); }
+    ctx.fillStyle = COLORS.fg;
+    ctx.fillText(v.label, w - pad.r + 30, ly + 4);
+  });
+}
+
+function renderLFChart(data) {
+  const canvas = document.getElementById('lf-chart');
+  const { ctx, w, h, pad } = makeChart(canvas, {l:60, r:140, t:30, b:50});
+
+  const agg = Object.values(data.dpg_aggregated);
+  const xMin = 0, xMax = Math.max(...agg.map(d => d.mean_fill)) * 1.15;
+  const yMin = 0.6, yMax = 1.0;
+  const { px, py } = drawAxes(ctx, w, h, pad, xMin, xMax, yMin, yMax, 'Fill (%)', 'Loading Fraction');
+
+  // lf_snap
+  ctx.strokeStyle = COLORS.snap_snap;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  agg.forEach((d, i) => {
+    const x = px(d.mean_fill), y = py(d.mean_lf_snap);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  agg.forEach(d => drawPoint(ctx, px(d.mean_fill), py(d.mean_lf_snap), COLORS.snap_snap, 3));
+
+  // lf_tavg
+  ctx.strokeStyle = COLORS.tavg_tavg;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  agg.forEach((d, i) => {
+    const x = px(d.mean_fill), y = py(d.mean_lf_tavg);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+  agg.forEach(d => drawPoint(ctx, px(d.mean_fill), py(d.mean_lf_tavg), COLORS.tavg_tavg, 3));
+
+  // legend
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'left';
+  let ly = pad.t + 10;
+  drawLine(ctx, w - pad.r + 5, ly, w - pad.r + 25, ly, COLORS.snap_snap, 2);
+  ctx.fillStyle = COLORS.fg;
+  ctx.fillText('lf_snap', w - pad.r + 30, ly + 4);
+  ly += 20;
+  drawLine(ctx, w - pad.r + 5, ly, w - pad.r + 25, ly, COLORS.tavg_tavg, 2);
+  ctx.setLineDash([4, 4]); drawLine(ctx, w - pad.r + 5, ly, w - pad.r + 25, ly, COLORS.tavg_tavg, 2); ctx.setLineDash([]);
+  ctx.fillText('lf_tavg', w - pad.r + 30, ly + 4);
+}
+
+function renderTable(data) {
+  const c = document.getElementById('table-container');
+  if (!data.dpg_aggregated) return;
+  const rows = Object.values(data.dpg_aggregated);
+  let html = '<table><thead><tr><th>DPG</th><th>Fill %</th><th>Ratio</th><th>lf_snap</th><th>lf_tavg</th><th>lf_trend</th><th>lconc_snap</th><th>lconc_tavg</th><th>E(a)</th><th>E(b)</th><th>E(c)</th><th>E(d)</th></tr></thead><tbody>';
+  for (const r of rows) {
+    html += `<tr><td>${r.deposit_gain}</td><td>${r.mean_fill.toFixed(1)}</td><td>${r.mean_ratio.toFixed(4)}</td><td>${r.mean_lf_snap.toFixed(3)}</td><td>${r.mean_lf_tavg.toFixed(3)}</td><td>${r.mean_lf_trend >= 0 ? '+' : ''}${r.mean_lf_trend.toFixed(4)}</td><td>${r.mean_loaded_conc_snap.toFixed(4)}</td><td>${r.mean_loaded_conc_tavg.toFixed(4)}</td><td>${r.mean_err_snap_snap_pct.toFixed(1)}%</td><td>${r.mean_err_snap_tavg_pct.toFixed(1)}%</td><td>${r.mean_err_tavg_tavg_pct.toFixed(1)}%</td><td>${r.mean_err_per_sample_pct.toFixed(1)}%</td></tr>`;
+  }
+  html += '</tbody></table>';
+  c.innerHTML = html;
+}
+
+function renderCorrelations(data) {
+  const c = document.getElementById('corr-container');
+  if (!data.overall) return;
+  const o = data.overall;
+  let html = '<table><thead><tr><th>Variant</th><th>Mean Error %</th><th>Correlation r</th></tr></thead><tbody>';
+  html += `<tr><td>(a) lf_snap × lconc_snap</td><td>${o.mean_err_snap_snap_pct.toFixed(1)}%</td><td>${o.r_snap_snap.toFixed(4)}</td></tr>`;
+  html += `<tr><td>(b) lf_snap × lconc_tavg</td><td>${o.mean_err_snap_tavg_pct.toFixed(1)}%</td><td>—</td></tr>`;
+  html += `<tr><td>(c) lf_tavg × lconc_tavg</td><td>${o.mean_err_tavg_tavg_pct.toFixed(1)}%</td><td>${o.r_tavg_tavg.toFixed(4)}</td></tr>`;
+  html += `<tr><td>(d) mean[lf(t)×lconc(t)]</td><td>${o.mean_err_per_sample_pct.toFixed(1)}%</td><td>${o.r_per_sample.toFixed(4)}</td></tr>`;
+  html += '</tbody></table>';
+  c.innerHTML = html;
+}
+
+function renderFindings(data) {
+  const c = document.getElementById('findings');
+  const o = data.overall;
+  const findings = [
+    `<span class="key">Time-averaging both lf and loaded_conc does NOT reduce the error.</span> Error: (a) ${o.mean_err_snap_snap_pct}% → (c) ${o.mean_err_tavg_tavg_pct}%. The error is the 90th mechanism's fill² virial correction, not a time-scale mismatch.`,
+    `<span class="key">lf is nearly constant through time.</span> lf_snap vs lf_tavg: r = ${o.lf_snap_tavg_corr}. Trend = ${o.lf_trend_mean.toFixed(4)} (about 1% drift). Time-averaging lf is redundant.`,
+    `<span class="key">Per-sample product = tavg × tavg.</span> mean[lf(t) × lconc(t)] = lf_tavg × lconc_tavg (9.9% each) — the covariance between lf and loaded_conc is negligible.`,
+    `<span class="key">Time-averaged variants correlate better but don't reduce error.</span> r improves from ${o.r_snap_snap} (snap×snap) to ${o.r_tavg_tavg} (tavg×tavg) — snapshot noise inflates the per-run variance, but the systematic fill² bias persists.`,
+    `<span class="key">The decomposition is a mean-field approximation.</span> The error is systematic (fill-dependent, quadratic), not stochastic. Time-averaging reduces noise but not bias. The 90th mechanism (virial expansion) is confirmed: the decomposition is the ideal-gas picture, the error is the second-order correction.`,
+  ];
+  c.innerHTML = findings.map(f => `<div class="finding">${f}</div>`).join('');
+}
+
+function updateStats(data) {
+  if (!data.overall) return;
+  document.getElementById('err-a').textContent = data.overall.mean_err_snap_snap_pct + '%';
+  document.getElementById('err-b').textContent = data.overall.mean_err_snap_tavg_pct + '%';
+  document.getElementById('err-c').textContent = data.overall.mean_err_tavg_tavg_pct + '%';
+  document.getElementById('err-d').textContent = data.overall.mean_err_per_sample_pct + '%';
+  document.getElementById('err-a').className = 'value green';
+}
+
+async function main() {
+  const data = await loadData();
+  if (!data) return;
+  updateStats(data);
+  renderTable(data);
+  renderErrorChart(data);
+  renderLFChart(data);
+  renderCorrelations(data);
+  renderFindings(data);
+}
+
+main();
+</script>
+</body>
+</html>

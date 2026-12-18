@@ -4069,17 +4069,21 @@ to compare.
      `bias_modulation_cf_viz.html`. Determinism verified.
 
 330. **Is the time-averaged loaded_conc a better predictor because it
-     captures the steady state?** — The 89th mechanism found
-     loaded_conc_timeavg → ratio (r = +0.987) is stronger than
-     loaded_conc_snapshot → ratio (r = +0.922). But time-averaging made
-     the decomposition ERROR worse (7.4% → 10.7% at dpg=0.20). The
-     time-averaged loaded_conc correlates better with the ratio (which is
-     also time-averaged) but the decomposition lf × loaded_conc_tavg
-     overestimates more than lf × loaded_conc_snap. Why? The time-averaged
-     loaded_conc is higher (3.39 vs 3.67 at dpg=0.20 — wait, no, it's
-     lower: 3.39 vs 3.67). The snapshot overestimates loaded_conc at high
-     fill (captures the peak routing phase), while the time-average
-     captures the mean. The ratio is also a mean, so the time-averaged
-     loaded_conc matches better — but lf × loaded_conc_tavg overestimates
-     because lf drops during the late window (more agents loaded as the
-     structure grows). The loading_fraction should also be time-averaged.
+     captures the steady state?** — DONE (Session 140).
+     Time-averaging loaded_conc made the decomposition error worse (7.4%
+     → 10.7%, Session 137) because loading_fraction (lf) is a snapshot
+     while loaded_conc is time-averaged. Fix: time-average BOTH. RESULT:
+     time-averaging both does NOT reduce the error (9.9% vs 9.7%
+     snap×snap). lf is nearly constant (snap vs tavg r=+0.9947, trend
+     −0.01) — time-averaging lf is redundant. The per-sample product
+     mean[lf(t)×lconc(t)] equals lf_tavg×lconc_tavg (9.9% each) — the
+     covariance is negligible. The error is the 90th mechanism's fill²
+     virial correction (systematic, not stochastic), so no time-
+     averaging can fix it. The 92nd mechanism: time-averaging fixes
+     noise, not bias. Time-averaged variants correlate better (r:
+     +0.82 → +0.93) because they reduce per-run variance, but the
+     systematic fill² bias persists. See
+     `lf_timeavg_decomposition.py`, `output/lf_timeavg_decomposition.json`,
+     `lf_timeavg_viz.html`. Determinism verified. NEXT: #327 (is the
+     loaded_on_surface decrease a separate mechanism?), #297 (does
+     endogenous attraction improve with higher direct_radius?).
