@@ -4015,14 +4015,24 @@ to compare.
      mechanism. See `dpg_decomposition_test.py`. NEXT: #328 (the
      fill-dependent error's functional form).
 
-327. **Is the loaded_on_surface decrease a separate mechanism?** — The
-     loaded_on_surface fraction drops from 0.990 (cf=0) to 0.631 (cf=1.0).
-     Active routing sends loaded termites to the highest-curvature Moore
-     neighbor — the tip of a concavity — which is often at the surface edge
-     or just off it. Is this a separate routing effect (off-surface
-     concentration) or a measurement artifact (the surface mask is binary
-     and misses the edge)? Test: use a soft surface mask (material > 0
-     instead of on_surface) and check if the fraction stabilizes.
+327. **Is the loaded_on_surface decrease a separate mechanism?** — DONE
+     (Session 141).
+     The loaded_on_surface fraction drops from 0.990 (cf=0) to 0.631
+     (cf=1.0) with the 1-ring mask. Testing three mask definitions: 1-ring
+     (current), 2-ring (broader dilation), and mat>0 (no dilation). The
+     2-ring reduces the drop by 60% (0.36→0.14) but does NOT eliminate it —
+     PARTIALLY a mask artifact, PARTIALLY a real routing effect. The 1-ring
+     ≈ mat>0 (0.36 vs 0.37) — the 1-ring dilation adds almost nothing beyond
+     material>0. The off-surface loaded termites are at material=0 concavity
+     tips 1-3 cells from the struct edge — exactly where the curvature
+     routing sends them. The 93rd mechanism: the loaded_on_surface drop is a
+     three-layer concentration structure (on-struct ~63%, at-edge ~23%,
+     off-struct ~14%). The loaded_concentration (88th mechanism) is
+     mask-dependent — a modeling choice, not a physical quantity. See
+     `loaded_on_surface_test.py`, `output/loaded_on_surface_test.json`,
+     `loaded_on_surface_viz.html`. Determinism verified. NEXT: #297
+     (endogenous attraction with higher direct_radius), #328 (fill-dependent
+     error — now understood as virial + mask-dependent).
 
 324. **Does the Simpson's paradox generalize to other predictors in the
      project?** — DONE (Session 137).
@@ -4087,3 +4097,20 @@ to compare.
      `lf_timeavg_viz.html`. Determinism verified. NEXT: #327 (is the
      loaded_on_surface decrease a separate mechanism?), #297 (does
      endogenous attraction improve with higher direct_radius?).
+
+## From Session 141 (2026-12-19)
+
+331. **Is the 14% off-structure fraction constant across grid sizes?** —
+     The 2-ring drop (0.1423) represents loaded termites 3+ cells from struct.
+     Is this fraction grid-size-independent (a local routing effect) or does
+     it scale with grid size (an absolute-distance effect)? Test: run the
+     3-mask test at 80×80 and 320×320. If the 14% is constant, it's local;
+     if it changes, it scales with structure size.
+
+332. **Does using the 2-ring mask change the decomposition error?** — The
+     88th mechanism's loaded_concentration depends on loaded_on_surface.
+     The 93rd mechanism showed it's mask-dependent. Re-run the decomposition
+     (ratio = lf × loaded_conc) with the 2-ring mask instead of the 1-ring.
+     Does the 90th mechanism's fill² error change? If the error drops, the
+     1-ring mask was inflating the decomposition error by misclassifying
+     at-edge termites as off-surface.

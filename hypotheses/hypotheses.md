@@ -2,8 +2,8 @@
 title: "Hypotheses"
 topic: "testable hypotheses for the multi-scale ALife composition project"
 status: active
-date: "2026-12-18"
-session: 140
+date: "2026-12-19"
+session: 141
 count: 11
 active: [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11]
 logs: ["logs/H1/", "logs/H2/", "logs/H3/", "logs/H4/", "logs/H5/", "logs/H6/", "logs/H7/", "logs/H8/", "logs/H9/", "logs/H10/", "logs/H11/"]
@@ -70,7 +70,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 
 **For an emergent structure to persist as a new actor at a higher scale, it must be autopoietic — it must maintain the network that constitutes it.** Self-maintenance is the persistence condition. Without it, emergent structures are transient patterns, not new actors.
 
-**Status:** Refined (Session 140). The 92nd mechanism: time-averaging both lf and loaded_conc does NOT reduce the decomposition error (9.9% vs 9.7% snap×snap). lf is nearly constant (snap vs tavg r=+0.99, trend −0.01). Per-sample product = product of means — covariance negligible. The error is the 90th mechanism's fill² virial correction, not a time-scale mismatch. The 91st: 77th is cf-dependent in magnitude but NOT in sign (no reversal, unlike 84th). The 90th: decomposition error quadratic in fill (R²=0.991). The 89th: decomposition holds across dpg (r=+0.987). The 87th: Simpson's paradox. The 84th: pdep_cv dimension-specific. The 85th: approximately grid-size-independent. Session 132: 83rd — routing concentration factor ~2.04×. Session 131: 82nd — hybrid exogenous+endogenous strictly worse. Session 130: 81st — regularization scales with derivative order. Session 127: 77th — bias modulation not separable. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
+**Status:** Refined (Session 141). The 93rd mechanism: the loaded_on_surface drop (0.99→0.63 across cf) is PARTIALLY a mask artifact (2-ring dilation reduces the drop by 60%) and PARTIALLY a real routing effect (14% persists even with 2-ring). The 1-ring ≈ mat>0 (the 1-ring dilation adds almost nothing beyond material>0 — the off-surface loaded termites are at material=0 cells NOT adjacent to struct). The off-surface loaded termites are at concavity tips 1-3 cells from the struct edge — exactly where the curvature routing sends them. The 92nd: time-averaging both lf and loaded_conc does NOT reduce the error (9.9% vs 9.7%); lf nearly constant (r=+0.99); per-sample = product of means; error is systematic fill² virial. The 91st: 77th cf-dependent in magnitude not sign. The 90th: decomposition error quadratic in fill (R²=0.991). The 89th: decomposition holds across dpg (r=+0.987). The 87th: Simpson's paradox. The 84th: pdep_cv dimension-specific. The 85th: approximately grid-size-independent. Session 132: 83rd — routing concentration factor ~2.04×. Session 131: 82nd — hybrid exogenous+endogenous strictly worse. Session 130: 81st — regularization scales with derivative order. Session 127: 77th — bias modulation not separable. Session 122: fill ∝ n^0.28 / √decay (R²=0.884).
 
 **Log:** [logs/H5/](logs/H5/)
 
@@ -216,7 +216,7 @@ All hypotheses for the artificial life simulator project. Each hypothesis is tes
 | H2: ANT Translation | Unchanged | Theoretical, untested | [H2](logs/H2/) |
 | H3: Quasi-Object | Strengthened | Stigmergy literature support; Echo partial support | [H3](logs/H3/) |
 | H4: Dynamic Environment | Refined | Fitness landscape criticism supports this | [H4](logs/H4/) |
-| H5: Autopoiesis | Refined (S140) | 92nd: time-averaging both lf and loaded_conc does NOT reduce error (9.9% vs 9.7%); lf nearly constant (r=+0.99); per-sample = product of means (covariance negligible); error is systematic fill² virial, not time-scale mismatch; 91st: 77th cf-dependent in magnitude not sign; 90th: decomposition error quadratic in fill (R²=0.991); 89th: decomposition holds across dpg (r=+0.987); 87th: Simpson's paradox; 84th: pdep_cv dimension-specific; 83rd: ~2.04× factor | [H5](logs/H5/) |
+| H5: Autopoiesis | Refined (S141) | 93rd: loaded_on_surface drop PARTIALLY mask artifact (2-ring reduces 60%) PARTIALLY real routing (14% persists); 1-ring ≈ mat>0; off-surface termites at concavity tips 1-3 cells from struct; 92nd: time-averaging both does NOT reduce error; 91st: 77th cf-dependent magnitude not sign; 90th: error quadratic in fill (R²=0.991); 89th: decomposition holds across dpg (r=+0.987); 87th: Simpson's paradox; 84th: pdep_cv dimension-specific; 83rd: ~2.04× factor | [H5](logs/H5/) |
 | H6: Multi-Scale Autopoiesis | Refined (S77) | 12th member fully lost at n=11000–14000 (~84–99% fill): 1s l2=0/4; progressive loss, not sharp threshold | [H6](logs/H6/) |
 | H7: Trace→Actor Crossing | Refined ×67 (S115): H7 is a curvature-channel epiphenomenon, NOT the composition mechanism; perfect composition without H7 (focal-only: H7=0/4, cf=1.0); crossing requires curvature dynamics; fill cap saturation at n=15000; g* limit n≈14000; H7=4/4 all densities; L2=0/4; 30th persists; 43rd saturation at n≈14000 | [H7](logs/H7/) |
 | H8: Complexity Enables OEE | NEW | Kaznatcheev (2019), Wiser et al. (2013) | [H8](logs/H8/) |

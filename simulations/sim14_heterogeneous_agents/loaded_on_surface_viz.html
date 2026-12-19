@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loaded-on-Surface Mask Test — #327</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --fg: #c9d1d9;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+  --accent2: #f0883e;
+  --accent3: #f85149;
+  --accent4: #56d364;
+  --card: #161b22;
+  --border: #30363d;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  padding: 20px; max-width: 1100px; margin: 0 auto;
+}
+h1 { font-size: 1.5em; margin-bottom: 4px; }
+h2 { font-size: 1.2em; margin: 20px 0 10px; color: var(--accent); }
+.subtitle { color: var(--muted); font-size: 0.85em; margin-bottom: 20px; }
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px; margin-bottom: 16px;
+}
+.verdict {
+  font-size: 1.1em; font-weight: bold; padding: 12px 16px;
+  border-radius: 8px; margin-bottom: 16px;
+}
+.verdict.partial { background: rgba(240,136,62,0.15); border: 1px solid var(--accent2); color: var(--accent2); }
+table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border); }
+th { color: var(--accent); font-weight: 600; }
+th:first-child, td:first-child { text-align: left; }
+canvas { display: block; max-width: 100%; }
+.chart-wrap { position: relative; }
+.legend { display: flex; gap: 20px; margin: 10px 0; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.85em; }
+.legend-swatch { width: 14px; height: 3px; border-radius: 2px; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0; }
+.stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+.stat-val { font-size: 1.4em; font-weight: bold; }
+.stat-label { font-size: 0.75em; color: var(--muted); margin-top: 4px; }
+.note { color: var(--muted); font-size: 0.85em; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Loaded-on-Surface Mask Test (#327)</h1>
+<p class="subtitle">Is the loaded_on_surface drop (0.99→0.63 across cf) a routing effect or a mask artifact? Session 141.</p>
+
+<div id="verdict-box" class="verdict partial">Loading...</div>
+
+<div class="card">
+  <h2>Three Surface Mask Definitions</h2>
+  <canvas id="chart1" width="1000" height="380"></canvas>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-swatch" style="background:#58a6ff"></span> 1-ring (current: mat>0 | 1-ring dil)</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:#f0883e"></span> 2-ring (mat>0 | 2-ring dil)</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:#56d364"></span> mat>0 (soft: any material)</div>
+  </div>
+  <p class="note">The 2-ring reduces the drop by ~60% (0.36→0.14) but does NOT eliminate it. The 1-ring ≈ mat>0 (the 1-ring dilation adds almost nothing beyond material>0). The off-surface loaded termites are at material=0 concavity cells 1-3 cells from the struct edge.</p>
+</div>
+
+<div class="card">
+  <h2>Material at Loaded Positions</h2>
+  <canvas id="chart2" width="1000" height="300"></canvas>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-swatch" style="background:#f0883e"></span> mean material at loaded positions</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:#f85149"></span> fraction at material=0</div>
+  </div>
+  <p class="note">Active routing (cf↑) sends loaded termites to lower-material positions. At cf=1.0, 38.6% of loaded termites are at material=0 cells — the concavity tips the curvature routing targets.</p>
+</div>
+
+<div class="card">
+  <h2>Drop Decomposition (3 layers)</h2>
+  <div class="stat-grid">
+    <div class="stat-box"><div class="stat-val" id="drop-1ring">—</div><div class="stat-label">1-ring drop (cf=0→1)</div></div>
+    <div class="stat-box"><div class="stat-val" id="drop-2ring">—</div><div class="stat-label">2-ring drop</div></div>
+    <div class="stat-box"><div class="stat-val" id="drop-matnz">—</div><div class="stat-label">mat>0 drop</div></div>
+  </div>
+  <p class="note" id="decomp-note">—</p>
+</div>
+
+<div id="raw-data" class="card" style="display:none">
+  <h2>Raw Data</h2>
+  <div id="table-container"></div>
+</div>
+
+<script>
+fetch('output/loaded_on_surface_test.json')
+  .then(r => r.json())
+  .then(data => {
+    const agg = data.cf_agg;
+    const cfs = Object.keys(agg).map(Number).sort((a,b) => a-b);
+
+    const v1 = cfs.map(cf => agg[String(cf)].mean_loaded_on_surf_1ring);
+    const v2 = cfs.map(cf => agg[String(cf)].mean_loaded_on_surf_2ring);
+    const v3 = cfs.map(cf => agg[String(cf)].mean_loaded_on_mat_nz);
+    const fill = cfs.map(cf => agg[String(cf)].mean_fill);
+    const mat0 = cfs.map(cf => agg[String(cf)].mean_frac_mat_zero);
+
+    // Verdict
+    const dv = document.getElementById('verdict-box');
+    dv.textContent = data.verdict;
+    dv.className = 'verdict ' + (data.verdict.includes('PARTIAL') ? 'partial' : 'real');
+
+    // Drops
+    document.getElementById('drop-1ring').textContent = data.drop_1ring.toFixed(4);
+    document.getElementById('drop-2ring').textContent = data.drop_2ring.toFixed(4);
+    document.getElementById('drop-matnz').textContent = data.drop_matnz.toFixed(4);
+    document.getElementById('decomp-note').textContent =
+      `1-ring ≈ mat>0 (${data.drop_1ring.toFixed(3)} vs ${data.drop_matnz.toFixed(3)}): the 1-ring dilation adds almost nothing. ` +
+      `2-ring reduces by ${((1 - data.drop_2ring/data.drop_1ring)*100).toFixed(0)}% but ${data.drop_2ring.toFixed(3)} persists. ` +
+      `~${(data.drop_1ring - data.drop_2ring).toFixed(3)*100|0}% are at-edge (1-2 cells from struct), ~${(data.drop_2ring*100)|0}% are 3+ cells away.`;
+
+    // Chart 1: three masks
+    const c1 = document.getElementById('chart1');
+    const ctx1 = c1.getContext('2d');
+    drawLineChart(ctx1, c1.width, c1.height, cfs, [
+      {label: '1-ring', vals: v1, color: '#58a6ff'},
+      {label: '2-ring', vals: v2, color: '#f0883e'},
+      {label: 'mat>0', vals: v3, color: '#56d364'},
+    ], 'curve_follow (cf)', 'loaded_on_surface fraction', 0.5, 1.05);
+
+    // Chart 2: material at loaded positions
+    // Need raw data for mean_mat_loaded
+    const allRes = data.all_results;
+    const meanMat = cfs.map(cf => {
+      const runs = allRes.filter(r => r.curve_follow === cf);
+      return runs.reduce((s,r) => s + r.mean_mat_loaded, 0) / runs.length;
+    });
+    const c2 = document.getElementById('chart2');
+    const ctx2 = c2.getContext('2d');
+    drawDualAxis(ctx2, c2.width, c2.height, cfs, meanMat, mat0,
+      'curve_follow (cf)', 'mean material', 'frac at mat=0');
+
+    // Raw data table
+    document.getElementById('raw-data').style.display = 'block';
+    let html = '<table><thead><tr><th>cf</th><th>fill%</th><th>1-ring</th><th>2-ring</th><th>mat>0</th><th>mat=0 frac</th><th>dist_off</th></tr></thead><tbody>';
+    cfs.forEach(cf => {
+      const a = agg[String(cf)];
+      html += `<tr><td>${cf.toFixed(1)}</td><td>${a.mean_fill.toFixed(1)}</td><td>${a.mean_loaded_on_surf_1ring.toFixed(4)}</td><td>${a.mean_loaded_on_surf_2ring.toFixed(4)}</td><td>${a.mean_loaded_on_mat_nz.toFixed(4)}</td><td>${a.mean_frac_mat_zero.toFixed(4)}</td><td>${a.mean_dist_offsurf.toFixed(2)}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('table-container').innerHTML = html;
+  });
+
+function drawLineChart(ctx, w, h, xs, series, xLabel, yLabel, yMin, yMax) {
+  const pad = {l: 60, r: 20, t: 20, b: 45};
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+  // grid
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.t + ph * i / 5;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l+pw, y); ctx.stroke();
+    const val = yMax - (yMax - yMin) * i / 5;
+    ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif';
+    ctx.textAlign = 'right'; ctx.fillText(val.toFixed(2), pad.l - 8, y + 4);
+  }
+  for (let i = 0; i < xs.length; i++) {
+    const x = pad.l + pw * xs[i];
+    ctx.fillStyle = '#8b949e'; ctx.textAlign = 'center';
+    ctx.fillText(xs[i].toFixed(1), x, pad.t + ph + 18);
+  }
+  // axes
+  ctx.strokeStyle = '#c9d1d9';
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t+ph); ctx.lineTo(pad.l+pw, pad.t+ph); ctx.stroke();
+  // labels
+  ctx.fillStyle = '#c9d1d9'; ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center'; ctx.fillText(xLabel, pad.l + pw/2, h - 8);
+  ctx.save(); ctx.translate(14, pad.t + ph/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'center'; ctx.fillText(yLabel, 0, 0); ctx.restore();
+
+  series.forEach(s => {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    xs.forEach((x, i) => {
+      const px = pad.l + pw * x;
+      const py = pad.t + ph * (yMax - s.vals[i]) / (yMax - yMin);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    // points
+    ctx.fillStyle = s.color;
+    xs.forEach((x, i) => {
+      const px = pad.l + pw * x;
+      const py = pad.t + ph * (yMax - s.vals[i]) / (yMax - yMin);
+      ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI*2); ctx.fill();
+    });
+  });
+}
+
+function drawDualAxis(ctx, w, h, xs, vals1, vals2, xLabel, label1, label2) {
+  const pad = {l: 60, r: 60, t: 20, b: 45};
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  ctx.clearRect(0, 0, w, h);
+  const max1 = Math.max(...vals1) * 1.15;
+  const max2 = Math.max(...vals2) * 1.15;
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.t + ph * i / 5;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l+pw, y); ctx.stroke();
+    ctx.fillStyle = '#f0883e'; ctx.font = '11px sans-serif';
+    ctx.textAlign = 'right'; ctx.fillText((max1 * (1 - i/5)).toFixed(2), pad.l - 8, y + 4);
+    ctx.fillStyle = '#f85149'; ctx.textAlign = 'left';
+    ctx.fillText((max2 * (1 - i/5)).toFixed(3), pad.l + pw + 8, y + 4);
+  }
+  for (let i = 0; i < xs.length; i++) {
+    const x = pad.l + pw * xs[i];
+    ctx.fillStyle = '#8b949e'; ctx.textAlign = 'center'; ctx.font = '11px sans-serif';
+    ctx.fillText(xs[i].toFixed(1), x, pad.t + ph + 18);
+  }
+  ctx.strokeStyle = '#c9d1d9';
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t+ph); ctx.lineTo(pad.l+pw, pad.t+ph); ctx.stroke();
+  ctx.fillStyle = '#c9d1d9'; ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center'; ctx.fillText(xLabel, pad.l + pw/2, h - 8);
+  ctx.save(); ctx.translate(14, pad.t + ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText(label1, 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(w - 8, pad.t + ph/2); ctx.rotate(Math.PI/2);
+  ctx.fillText(label2, 0, 0); ctx.restore();
+
+  // line 1
+  ctx.strokeStyle = '#f0883e'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  xs.forEach((x, i) => {
+    const px = pad.l + pw * x;
+    const py = pad.t + ph * (max1 - vals1[i]) / max1;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#f0883e';
+  xs.forEach((x, i) => {
+    const px = pad.l + pw * x;
+    const py = pad.t + ph * (max1 - vals1[i]) / max1;
+    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI*2); ctx.fill();
+  });
+
+  // line 2
+  ctx.strokeStyle = '#f85149'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  xs.forEach((x, i) => {
+    const px = pad.l + pw * x;
+    const py = pad.t + ph * (max2 - vals2[i]) / max2;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#f85149';
+  xs.forEach((x, i) => {
+    const px = pad.l + pw * x;
+    const py = pad.t + ph * (max2 - vals2[i]) / max2;
+    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI*2); ctx.fill();
+  });
+}
+</script>
+</body>
+</html>
